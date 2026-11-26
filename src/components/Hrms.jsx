@@ -1,0 +1,148 @@
+﻿import React, { useEffect, useId, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { api } from '../api/hrms';
+import { useNotify } from './Notifications';
+
+export function useResource(path) {
+  const [entry, setEntry] = useState(null);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    if (!path) return;
+    const controller = new AbortController();
+    api(path, { signal: controller.signal }).then(data => setEntry({ path, revision, data }))
+      .catch(error => {
+        if (!controller.signal.aborted) setEntry({ path, revision, error: error.message });
+      });
+    return () => controller.abort();
+  }, [path, revision]);
+  const current = entry && entry.path === path && entry.revision === revision ? entry : {};
+  return { ...current, loading: Boolean(path && !current.data && !current.error), reload: () => setRevision(value => value + 1) };
+}
+
+export function useAction() {
+  const [state, setState] = useState({});
+  async function run(work, message) {
+    setState({ busy: true });
+    try {
+      const result = await work();
+      setState({ success: message });
+      return result === undefined || result === null ? true : result;
+    } catch (error) {
+      setState({ error: error.message });
+      return null;
+    }
+  }
+  return { ...state, run, clear: () => setState({}) };
+}
+
+export function Notice({ state }) {
+  const notify=useNotify();
+  const message=state.error||state.success;
+  const type=state.error?'error':'success';
+  useEffect(()=>{if(message)notify(message,type,state.reload);},[message,type,notify]);
+  if (state.error && state.reload) return <button type="button" className="btn btn-secondary" onClick={state.reload}>Retry</button>;
+  if (state.loading) return <p className="hrms-muted" role="status">Loading…</p>;
+  return null;
+}
+
+export function Heading({ title, children }) {
+  return <div className="hrms-page-heading"><h1>{title}</h1>{children}</div>;
+}
+
+export function Panel({ title, children }) {
+  return <section className="hrms-panel"><h2>{title}</h2>{children}</section>;
+}
+
+export function Field({ label, options, multiline, type, error, placeholder, ...props }) {
+  const id = useId();
+  const inputProps = { ...props, id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? id + '-error' : undefined };
+  const inputPrompt = type === 'date' ? { title: placeholder } : { placeholder };
+  return (
+    <div className={'form-group hrms-field' + (multiline ? ' hrms-span' : '')}>
+      <label className="form-label" htmlFor={id}>{label}</label>
+      {options ? <select className="form-input" {...inputProps}>
+        {options.map(option => {
+          const [value, text] = Array.isArray(option) ? option : [option, option];
+          return <option key={value} value={value}>{text}</option>;
+        })}
+      </select> : multiline ? <textarea className="form-input" rows={3} placeholder={placeholder} {...inputProps} /> :
+        <input className="form-input" type={type || 'text'} {...inputPrompt} {...inputProps} />}
+      {error && <span className="hrms-field-error" id={id + '-error'}>{error}</span>}
+    </div>
+  );
+}
+
+export function DetailsList({ entries }) {
+  return (
+    <dl className="hrms-details">
+      {entries.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}
+    </dl>
+  );
+}
+
+export function bound(form, setForm, name) {
+  return { value: form[name] ?? '', onChange: event => setForm({ ...form, [name]: event.target.value }) };
+}
+
+export const isMobileNumber = value => /^\+?\d{10,15}$/.test((value || '').trim().replace(/[\s()-]/g, ''));
+
+export function Check({ label, form, setForm, name, required, error }) {
+  const errorId = useId();
+  return (
+    <>
+      <label className="hrms-check"><input type="checkbox" checked={Boolean(form[name])} required={required}
+        aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+        onChange={event => setForm({ ...form, [name]: event.target.checked })} />{label}</label>
+      {error && <span className="hrms-field-error" id={errorId}>{error}</span>}
+    </>
+  );
+}
+
+export function Table({ columns, entries, empty = 'No records yet.' }) {
+  return (
+    <div className="hrms-table-scroll">
+      <table className="hrms-table">
+        <thead><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
+        <tbody>
+          {entries.map(([id, ...cells]) => <tr key={id}>{cells.map((cell, index) => <td key={index}>{cell}</td>)}</tr>)}
+          {entries.length === 0 && <tr><td colSpan={columns.length} className="hrms-muted">{empty}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Badge({ children, tone = 'neutral' }) {
+  return <span className={'hrms-badge ' + tone}>{children}</span>;
+}
+
+export function Primary({ children, busy, ...props }) {
+  return <button className="btn btn-primary" type="submit" disabled={busy} {...props}>{busy ? 'Saving…' : children}</button>;
+}
+
+export function ActionLink({ to, add = false, children }) {
+  return (
+    <Link className={'btn btn-primary' + (add ? ' btn-add' : '')} to={to}>
+      {add && <Plus size={18} aria-hidden="true" />}
+      {children}
+    </Link>
+  );
+}
+
+export function employeeOptions(employees, label = 'Select an employee') {
+  return [['', label], ...employees.map(person => [person.id, person.full_name + ' · ' + person.employee_number])];
+}
+
+const dateFormat = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+export const formatDate = value => value ? dateFormat.format(new Date(value.replace(' ', 'T') + (value.includes(' ') ? 'Z' : ''))) : '—';
+
+export function today() {
+  const parts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return [values.year, values.month, values.day].join('-');
+}
+
+export const approval = value => value ? 'Yes' : 'No';
+export const daysLabel = value => value + (value === 1 ? ' day' : ' days');

@@ -1,0 +1,13 @@
+.hrms-toast-stack { position: fixed; top: 20px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; width: min(420px, calc(100vw - 32px)); pointer-events: none; }
+.hrms-toast { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--border-color, #dce4ef); border-left: 4px solid #3b82f6; border-radius: 12px; background: var(--surface-bg, #fff); color: var(--text-primary, #1e293b); box-shadow: 0 8px 28px #0f172a26; pointer-events: auto; }
+.hrms-toast > svg { flex-shrink: 0; color: #3b82f6; margin-top: 2px; }
+.hrms-toast.success { border-left-color: #059669; }
+.hrms-toast.success > svg { color: #059669; }
+.hrms-toast.error { border-left-color: #dc2626; }
+.hrms-toast.error > svg { color: #dc2626; }
+.hrms-toast-message { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.hrms-toast button { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.hrms-toast-message button { display: block; font-weight: 700; text-decoration: underline; margin-top: 6px; }
+.hrms-toast-close { display: flex; padding: 2px; }
+.hrms-toast button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 3px; }
+@media (max-width: 600px) { .hrms-toast-stack { top: 12px; right: 16px; } }

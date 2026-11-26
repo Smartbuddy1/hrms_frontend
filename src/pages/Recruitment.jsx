@@ -1,0 +1,237 @@
+﻿import React, { useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Pencil, Trash2 } from 'lucide-react';
+import { api, upload } from '../api/hrms';
+import { addDownload, Attachment, DocumentGroup, FileUpload, resumeTypes } from '../components/Documents';
+import ReportActions from '../components/ReportActions';
+import { ActionLink, Badge, bound, DetailsList, Field, formatDate, Heading, isMobileNumber, Notice, Panel, Primary, Table, useAction, useResource } from '../components/Hrms';
+
+export function CandidateDirectory() {
+  const list = useResource('/recruitment');
+  const location = useLocation();
+  const [search, setSearch] = useState('');
+  const deletion = useAction();
+  async function remove(candidate) {
+    if (!window.confirm('Delete ' + candidate.full_name + '? Their interview feedback, resume and other attachments will also be deleted.')) return;
+    if (await deletion.run(() => api('/recruitment/' + candidate.id, { method: 'DELETE' }), 'Candidate deleted.')) list.reload();
+  }
+  const records = (list.data?.records || []).filter(candidate => [candidate.full_name, candidate.designation, candidate.department]
+    .some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
+  const columns = ['Candidate', 'Applied designation', 'Department', 'Interview date', 'Résumé', 'Result'];
+  const rows = records.map(candidate => [candidate.id, candidate.full_name, candidate.designation, candidate.department,
+    formatDate(candidate.interview_date), candidate.resume_id ? 'Uploaded' : 'Pending', candidate.result || 'Scheduled']);
+  return (
+    <>
+      <Heading title="Recruitment">
+        <div className="hrms-inline">
+          <ReportActions title="Recruitment" disabled={!list.data} sections={[
+            { name: 'Candidates', columns, rows: rows.map(([, ...values]) => values), weights: [1.3, 1.2, 1, 0.85, 0.7, 0.7] },
+          ]} />
+          <ActionLink to="/recruitment/new" add>Add Candidate</ActionLink>
+        </div>
+      </Heading>
+      <Notice state={{ success: location.state?.feedbackSaved && 'Interview feedback saved.' }} />
+      <Panel title="Candidate records">
+        <div className="hrms-toolbar">
+          <Field label="Search candidates" type="search" placeholder="Name, role or department" value={search} onChange={event => setSearch(event.target.value)} />
+        </div>
+        <Notice state={list} />
+        <Notice state={deletion} />
+        {list.data && <Table columns={[...columns, 'Actions']}
+          entries={records.map(candidate => [candidate.id,
+            <Link to={'/recruitment/' + candidate.id}>{candidate.full_name}</Link>, candidate.designation, candidate.department, formatDate(candidate.interview_date),
+            candidate.resume_id ? <Attachment compact file={{ id: candidate.resume_id, file_name: candidate.resume_name, mime_type: candidate.resume_type,
+              uploaded_at: candidate.resume_uploaded_at, uploader: candidate.resume_uploader }} /> : 'Pending',
+            <Badge tone={candidate.result === 'Selected' ? 'good' : 'neutral'}>{candidate.result || 'Scheduled'}</Badge>,
+            <div className="hrms-inline">
+              <Link className="hrms-icon" title="Edit candidate" aria-label={'Edit candidate: ' + candidate.full_name} to={'/recruitment/' + candidate.id + '?edit=1'}><Pencil size={20} /></Link>
+              <button type="button" className="hrms-icon hrms-danger" title="Delete candidate" aria-label={'Delete candidate: ' + candidate.full_name}
+                disabled={deletion.busy} onClick={() => remove(candidate)}><Trash2 size={20} /></button>
+            </div>])}
+          empty={search.trim() ? 'No candidates match your search.' : 'No candidates yet.'} />}
+      </Panel>
+    </>
+  );
+}
+
+export function CandidateProfile() {
+  const { id } = useParams();
+  const isNew = id === 'new';
+  const profile = useResource(isNew ? null : '/recruitment/' + id);
+  const [notice, setNotice] = useState('');
+  const [params, setParams] = useSearchParams();
+  const editing = params.get('edit') === '1';
+  const setEditing = value => setParams(value ? { edit: '1' } : {});
+  const location = useLocation();
+  const candidate = profile.data?.candidate;
+  function refresh(message) {
+    setNotice(message);
+    profile.reload();
+  }
+
+  return (
+    <>
+      <Link className="hrms-back" to="/recruitment">← Candidate records</Link>
+      <Heading title={isNew ? 'Add Candidate' : candidate?.full_name || 'Candidate profile'}>
+        {candidate && !editing && <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}>Edit candidate</button>}
+      </Heading>
+      <Notice state={profile} />
+      <Notice state={{ success: notice || (location.state?.saved ? 'Candidate profile saved.' : '') }} />
+      {(isNew || (candidate && editing)) && <CandidateForm key={id} initial={candidate || {}} id={isNew ? null : id}
+        onSaved={message => { setEditing(false); refresh(message); }} cancel={() => setEditing(false)} />}
+      {candidate && !editing && <Panel title="Candidate details">
+        <DetailsList entries={[
+          ['Candidate name', candidate.full_name], ['Mobile number', candidate.mobile], ['Email', candidate.email],
+          ['Applied designation', candidate.designation], ['Department', candidate.department],
+          ['Scheduled interview date', formatDate(candidate.interview_date)],
+        ]} />
+      </Panel>}
+      {profile.data && <>
+        {!editing&&<>
+        <Panel title="Candidate résumé">
+          {profile.data.resume ?
+            <Attachment file={profile.data.resume} accept={resumeTypes} editable onSaved={refresh} /> :
+            <FileUpload label="Choose résumé file" accept={resumeTypes} path={'/files/candidates/' + id + '/resume'} onSaved={refresh} />}
+        </Panel>
+        <Panel title="Candidate attachments">
+          <DocumentGroup documents={profile.data.documents || []} candidateId={id} editable onSaved={refresh} />
+        </Panel>
+        </>}
+        <FeedbackForm key={id} data={profile.data} id={id} />
+      </>}
+    </>
+  );
+}
+
+function CandidateForm({ id, initial, onSaved, cancel }) {
+  const [savedId, setSavedId] = useState(id);
+  const [resume, setResume] = useState(null);
+  const [fileError, setFileError] = useState('');
+  const [inputKey, setInputKey] = useState(0);
+  const [form, setForm] = useState(initial);
+  const [validate, setValidate] = useState(false);
+  const action = useAction();
+  const navigate = useNavigate();
+  const field = name => bound(form, setForm, name);
+  const mobileError = isMobileNumber(form.mobile) ? '' : 'Enter a valid mobile number.';
+
+  async function save(event) {
+    event.preventDefault();
+    setValidate(true);
+    if (mobileError || fileError) {
+      action.clear();
+      return;
+    }
+    const saved = await action.run(async () => {
+      if (resume) await api('/files/upload-readiness');
+      const record = await api(savedId ? '/recruitment/' + savedId : '/recruitment', { method: savedId ? 'PUT' : 'POST', body: form });
+      setSavedId(record.id);
+      if (resume) {
+        try {
+          const details = await api('/recruitment/' + record.id);
+          await upload(details.resume ? '/files/' + details.resume.id : '/files/candidates/' + record.id + '/resume', resume, details.resume ? 'PUT' : 'POST');
+        } catch (error) {
+          throw new Error('Candidate details saved, but resume upload failed. Retry Save candidate without refreshing to avoid another record. ' + error.message);
+        }
+      }
+      return record;
+    });
+    if (saved && id) onSaved('Candidate profile saved.');
+    if (saved && !id) navigate('/recruitment/' + saved.id, { replace: true, state: { saved: true } });
+  }
+
+  return (
+    <Panel title="Candidate details">
+      <form onSubmit={save}>
+        <fieldset className="hrms-fieldset" disabled={action.busy}>
+          <div className="form-grid hrms-grid">
+            <Field label="Candidate name" placeholder="Enter candidate's full name" required maxLength={160} {...field('full_name')} />
+            <Field label="Mobile number" type="tel" placeholder="Enter candidate's mobile number" maxLength={24} required
+              error={validate && mobileError} {...field('mobile')} />
+            <Field label="Email" type="email" placeholder="candidate@example.com" required maxLength={254} {...field('email')} />
+            <Field label="Applied designation" placeholder="e.g. Design Engineer" required maxLength={120} {...field('designation')} />
+            <Field label="Department" placeholder="e.g. Engineering" required maxLength={120} {...field('department')} />
+            <Field label="Scheduled interview date" type="date" placeholder="Choose the scheduled interview date" required {...field('interview_date')} />
+            <div>
+              <Field key={inputKey} label="Upload resume" type="file" accept={resumeTypes} error={fileError} onChange={event => {
+                const file = event.target.files[0];
+                const error = file && !/\.(pdf|doc|docx)$/i.test(file.name) ? 'Choose a PDF, DOC or DOCX resume.' :
+                  file && file.size > 8 * 1024 * 1024 ? 'Resume must be no larger than 8 MiB.' : '';
+                setFileError(error); setResume(error ? null : file || null);
+              }} />
+              <small className="hrms-muted">PDF, DOC or DOCX, up to 8 MiB. Uploaded when you save the candidate.</small>
+              {(resume || fileError) && <button type="button" className="hrms-text-button" onClick={() => { setResume(null); setFileError(''); setInputKey(value => value + 1); }}>Remove selected file</button>}
+            </div>
+          </div>
+          <div className="hrms-form-actions">
+            <Primary busy={action.busy}>Save candidate</Primary>
+            {id ? <button type="button" className="btn btn-secondary" onClick={cancel}>Cancel</button> :
+              <Link className="btn btn-secondary" to="/recruitment">Cancel</Link>}
+          </div>
+        </fieldset>
+        <Notice state={action} />
+      </form>
+    </Panel>
+  );
+}
+
+function FeedbackForm({ id, data }) {
+  const initial = data.feedback || { interview_date: data.candidate.interview_date };
+  const [form, setForm] = useState(initial);
+  const action = useAction();
+  const downloadAction = useAction();
+  const navigate = useNavigate();
+  const field = name => bound(form, setForm, name);
+  const ratings = [['', 'Select rating'], ...[1, 2, 3, 4, 5].map(value => [value, value + ' / 5'])];
+  const rejected = form.result === 'Rejected';
+
+  async function save(event) {
+    event.preventDefault();
+    const saved = await action.run(() => api('/recruitment/' + id + '/feedback', { method: 'PUT', body: form }));
+    if (saved) navigate('/recruitment', { state: { feedbackSaved: true } });
+  }
+
+  async function downloadFeedback() {
+    await downloadAction.run(async () => {
+      try {
+        const { createInterviewFeedbackPdf } = await import('../utils/interviewFeedbackPdf');
+        const pdf = await createInterviewFeedbackPdf(data, formatDate(data.feedback.interview_date));
+        addDownload(pdf, 'candidate-' + id + '-interview-feedback.pdf');
+      } catch (error) {
+        throw new Error('Could not download the feedback PDF. Please try again.', { cause: error });
+      }
+    });
+  }
+
+  return (
+    <Panel title="Interview feedback">
+      <form onSubmit={save}>
+        <fieldset className="hrms-fieldset" disabled={action.busy}>
+          <div className="form-grid hrms-grid">
+            <Field label="Candidate" value={data.candidate.full_name} readOnly />
+            <Field label="Interview date" type="date" placeholder="Choose the actual interview date" required {...field('interview_date')} />
+            <Field label="Interviewer name" placeholder="Enter interviewer's full name" required maxLength={160} {...field('interviewer')} />
+            <Field label="Technical skills" required options={ratings} {...field('technical')} />
+            <Field label="Communication skills" required options={ratings} {...field('communication')} />
+            <Field label="Experience" required options={ratings} {...field('experience')} />
+            <Field label="Interview result" required options={[['', 'Select an interview result'], 'Selected', 'Rejected', 'Hold']} {...field('result')} />
+            {rejected && <Field label="Reason for rejection" required options={[['', 'Select a reason'], ...data.rejectionReasons]} {...field('rejection_reason')} />}
+            {rejected && form.rejection_reason === 'Other' &&
+              <Field label="Other explanation" placeholder="Explain why the candidate was rejected" required multiline maxLength={3000} {...field('other_explanation')} />}
+            <Field label="Overall feedback" placeholder="Summarize the candidate's interview performance" required multiline maxLength={5000} {...field('overall_feedback')} />
+            <Field label="Remarks" placeholder="Add any follow-up notes" multiline maxLength={5000} {...field('remarks')} />
+          </div>
+          <div className="hrms-form-actions">
+            <Primary busy={action.busy}>Save feedback</Primary>
+            <button type="button" className="btn btn-secondary" onClick={() => { setForm(initial); action.clear(); }}>Cancel changes</button>
+            {data.feedback && <button type="button" className="btn btn-secondary" disabled={downloadAction.busy} onClick={downloadFeedback}>
+              {downloadAction.busy ? 'Preparing PDF…' : 'Download feedback'}
+            </button>}
+          </div>
+        </fieldset>
+        <Notice state={action} />
+        <Notice state={downloadAction} />
+      </form>
+    </Panel>
+  );
+}

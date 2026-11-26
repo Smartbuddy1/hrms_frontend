@@ -1,0 +1,10 @@
+.leave-section-tabs { display: flex; flex-shrink: 0; gap: 24px; border-bottom: 2px solid var(--border-color, #dce4ef); margin-bottom: 28px; overflow-x: auto; }
+.leave-section-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 16px 24px; background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--text-secondary, #64748b); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.leave-section-tabs button.active { color: var(--primary-color, #3b82f6); border-bottom-color: var(--primary-color, #3b82f6); }
+.leave-section-tabs button:hover { color: var(--primary-color, #3b82f6); }
+.leave-section-tabs button:focus-visible { outline: 2px solid var(--primary-color, #3b82f6); outline-offset: -5px; border-radius: 4px; }
+@media (max-width: 600px) {
+  .leave-section-tabs { gap: 4px; overflow-x: visible; }
+  .leave-section-tabs button { flex: 1 1 0; min-width: 0; font-size: 14px; padding: 14px 4px; gap: 6px; white-space: normal; }
+  .leave-section-tabs button svg { flex-shrink: 0; width: 18px; }
+}
