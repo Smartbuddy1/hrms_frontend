@@ -108,14 +108,14 @@ export default function Attendance({ module }) {
       {hr && <Panel title={editing ? (leave ? 'Edit leave' : 'Edit outdoor duty') : (leave ? 'Record leave' : 'Record outdoor duty')}>
         <Notice state={directory} />
         <Notice state={{ success: notice }} />
-        {directory.data && (directory.data.length ?
-          <AttendanceForm key={editing?.id || 'new-' + revision} module={module} entry={editing} employees={directory.data}
+        {directory.data && (directory.data.filter(person=>!person.resigned).length ?
+          <AttendanceForm key={editing?.id || 'new-' + revision} module={module} entry={editing} employees={directory.data.filter(person=>!person.resigned)}
             selected={filter.employee} onSaved={saved} cancel={() => setEditing(null)} /> :
           <p className="hrms-muted">Add an employee in Employee Master to record {leave ? 'leave' : 'outdoor duty'}.</p>)}
       </Panel>}
       <Panel title={leave ? 'Leave records' : 'Outdoor duty records'}>
         <form onSubmit={applyFilter} className="hrms-toolbar" aria-label="Record filters">
-          {hr && directory.data && <Field label="Filter employee" options={employeeOptions(directory.data, 'All employees')}
+          {hr && directory.data && <Field label="Filter employee" options={employeeOptions(directory.data.filter(person=>!person.resigned), 'All employees')}
             value={filter.employee} onChange={event => setFilter({ ...filter, employee: event.target.value })} />}
           <Field label="Year" type="number" placeholder="YYYY" min={1000} max={9998} required value={yearInput} onChange={event => setYearInput(event.target.value)} />
           <button className="btn btn-secondary" type="submit">Apply year</button>

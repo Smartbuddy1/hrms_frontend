@@ -5,6 +5,16 @@ import { api } from '../api/hrms';
 import './MedicalLeave.css';
 import { Field, Notice, Panel, Table, Badge, useAction, useResource, formatDate } from '../components/Hrms';
 
+function createRequestId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
+  else for (let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
+  bytes[6]=(bytes[6]&0x0f)|0x40; bytes[8]=(bytes[8]&0x3f)|0x80;
+  const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+}
+
 function MedicalReport({ id }) {
   const action=useAction();
   const [url,setUrl]=useState(null);
@@ -23,7 +33,7 @@ export function MedicalLeaveForm({ employee, onSubmitted }) {
   const [form,setForm]=useState({from_date:'',to_date:'',reason:'',remarks:''});
   const [file,setFile]=useState(null);
   const [fileError,setFileError]=useState('');
-  const [requestId,setRequestId]=useState(()=>crypto.randomUUID());
+  const [requestId,setRequestId]=useState(createRequestId);
   const [completed,setCompleted]=useState(false);
   const [cameraOpen,setCameraOpen]=useState(false);
   const [cameraError,setCameraError]=useState('');
@@ -87,7 +97,7 @@ export function MedicalLeaveForm({ employee, onSubmitted }) {
       {fileError&&<p className="hrms-error" role="alert">{fileError}</p>}
       <div className="hrms-form-actions"><button type="submit" className="btn btn-primary">{action.busy?'Submitting…':'Submit for HR approval'}</button></div>
     </fieldset><Notice state={action}/>
-    {completed&&<button type="button" className="btn btn-secondary" onClick={()=>{setForm({from_date:'',to_date:'',reason:'',remarks:''});setFile(null);setCompleted(false);setRequestId(crypto.randomUUID());action.clear();}}>New request</button>}
+    {completed&&<button type="button" className="btn btn-secondary" onClick={()=>{setForm({from_date:'',to_date:'',reason:'',remarks:''});setFile(null);setCompleted(false);setRequestId(createRequestId());action.clear();}}>New request</button>}
   </form></Panel>;
 }
 

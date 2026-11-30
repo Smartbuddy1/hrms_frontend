@@ -133,6 +133,7 @@ a.hrms-stat:hover { border-color: var(--primary-color); }
 [data-theme='dark'] .hrms-report-button.excel { color: #6ee7b7; }
 .hrms-report-button:hover:not(:disabled) { background: var(--slate-100); }
 .hrms-report-button:disabled { cursor: default; opacity: 0.55; }
+.hrms-onboarding-export { display: flex; justify-content: flex-end; margin: 0 0 1rem; }
 .hrms-fieldset { border: 0; min-width: 0; }
 .hrms-fieldset:disabled { opacity: 0.7; }
 .hrms-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0.85rem 1rem; }

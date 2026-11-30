@@ -25,8 +25,8 @@ export function EmployeeDirectory() {
   }
   const list = (directory.data || []).filter(employee => [employee.full_name, employee.employee_number, employee.department, employee.designation]
     .some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
-  const columns = ['Employee no.', 'Full name', 'Designation', 'Department', 'Joining date'];
-  const rows = list.map(person => [person.id, person.employee_number, person.full_name, person.designation, person.department, formatDate(person.joining_date)]);
+  const columns = ['Employee ID', 'Full name', 'Designation', 'Department', 'Joining date', 'Status'];
+  const rows = list.map(person => [person.id, person.employee_number, person.full_name, person.designation, person.department, formatDate(person.joining_date), person.resigned ? 'Resigned' : 'Active']);
   return (
     <>
       <Heading title="Employee Master">
@@ -46,7 +46,7 @@ export function EmployeeDirectory() {
         {directory.data && <Table columns={[...columns, 'Actions']}
           entries={rows.map(([id, ...values]) => [id, ...values, <div className="hrms-inline">
               <Link className="hrms-icon" aria-label={'View profile: ' + values[1]} title="View profile" to={'/employees/' + id}><Eye size={20} /></Link>
-              <Link className="hrms-icon" aria-label={'Edit employee: ' + values[1]} title="Edit employee" to={'/employees/' + id + '/edit'}><Pencil size={20} /></Link>
+              {!values[5] && <Link className="hrms-icon" aria-label={'Edit employee: ' + values[1]} title="Edit employee" to={'/employees/' + id + '/edit'}><Pencil size={20} /></Link>}
               <button type="button" className="hrms-icon hrms-danger" aria-label={'Delete employee: ' + values[1]} title="Delete employee"
                 disabled={deletion.busy} onClick={() => removeEmployee(id, values[1])}><Trash2 size={20} /></button>
             </div>])}
