@@ -115,7 +115,7 @@ export function MedicalLeaveRequests({ hr, onReviewed }) {
   }
   return <Panel title={hr?'Medical leave requests and logs':'My medical leave requests'}>
     <Notice state={list}/><Notice state={action}/>
-    {list.data&&<Table columns={['Employee','Leave dates','Days','Status','Action']} entries={list.data.map(r=>[r.id,r.full_name,formatDate(r.from_date)+' to '+formatDate(r.to_date),r.days,<Badge tone={r.status==='Pending'?'warning':r.status==='Approved'?'good':'neutral'}>{r.status}</Badge>,<button type="button" className="hrms-text-button" onClick={()=>{setSelected(r);setManagement(false);setIdentity(false);action.clear();}}>View request</button>])} empty="No medical leave requests yet."/>}
+    {list.data&&<Table paginate columns={['Employee','Leave dates','Days','Status','Action']} entries={list.data.map(r=>[r.id,r.full_name,formatDate(r.from_date)+' to '+formatDate(r.to_date),r.days,<Badge tone={r.status==='Pending'?'warning':r.status==='Approved'?'good':'neutral'}>{r.status}</Badge>,<button type="button" className="hrms-text-button" onClick={()=>{setSelected(r);setManagement(false);setIdentity(false);action.clear();}}>View request</button>])} empty="No medical leave requests yet."/>}
     {selected&&<section className="medical-review" aria-label="Review medical leave">
       <div className="medical-review-header"><div><h3>{selected.full_name}</h3><p className="hrms-muted">{selected.department} ? {selected.designation}</p></div><Badge tone={selected.status==='Pending'?'warning':'neutral'}>{selected.status}</Badge></div>
       <div className="medical-review-summary"><div><small>Requested leave</small><strong>{formatDate(selected.from_date)} to {formatDate(selected.to_date)}</strong></div><div><small>Total days</small><strong>{selected.days} days</strong></div></div>
@@ -130,7 +130,7 @@ export function MedicalLeaveRequests({ hr, onReviewed }) {
         <p className="medical-approval-hint" role="status">{!selected.identity_verified&&!identity?'Confirm the request with the employee to continue.':!management?'Confirm Management approval to continue.':'Confirmations completed. Dates and available balance will be checked when you approve.'}</p>
         <div className="hrms-form-actions"><button type="button" className="btn btn-primary" disabled={action.busy||!management||(!selected.identity_verified&&!identity)} onClick={()=>review('Approved')}>Approve leave</button><button type="button" className="btn btn-secondary hrms-danger" disabled={action.busy} onClick={()=>review('Rejected')}>Reject request</button></div>
       </>}
-      {selected.status!=='Pending'&&<details className="medical-review-history"><summary>Request history</summary><Notice state={events}/>{events.data&&<Table columns={['Event','By','Date']} entries={events.data.map((v,i)=>[i,v.event,v.actor||'Public submission',formatDate(v.occurred_at)])}/>}</details>}
+      {selected.status!=='Pending'&&<details className="medical-review-history"><summary>Request history</summary><Notice state={events}/>{events.data&&<Table paginate columns={['Event','By','Date']} entries={events.data.map((v,i)=>[i,v.event,v.actor||'Public submission',formatDate(v.occurred_at)])}/>}</details>}
       <button type="button" className="btn btn-secondary" onClick={()=>setSelected(null)}>Close request</button>
     </section>}
   </Panel>;

@@ -110,7 +110,7 @@ export default function ResumeMatching() {
     {configure&&<div className="rm-positions"><Panel title="Positions">
       <form onSubmit={addPosition}><div className="rm-position-entry"><Field label="New position" required maxLength={160} placeholder="e.g. Java Developer" value={newPosition} onChange={e=>setNewPosition(e.target.value)}/><button type="submit" className="btn btn-primary" disabled={positionAction.busy}><Plus size={18}/>Add Position</button></div></form>
       <Notice state={positionAction}/><Notice state={positions}/>
-      {positions.data&&<Table columns={['Position','Criteria','Actions']} entries={positions.data.map(item=>[item.id,item.designation,<span className={'rm-position-status '+(item.configured?'ready':'pending')}>{item.configured?'Configured':'Not configured'}</span>,<div className="rm-position-actions"><button type="button" className="hrms-text-button" aria-label={'Edit position: '+item.designation} onClick={()=>{setEditingPosition(item.designation);setConfigure(true);}}><Pencil size={19}/></button><button type="button" className="hrms-text-button" aria-label={'Delete position: '+item.designation} disabled={positionAction.busy} onClick={()=>deletePosition(item)}><Trash2 size={19}/></button></div>])} empty="No positions yet. Add a position above."/>}
+      {positions.data&&<Table paginate columns={['Position','Criteria','Actions']} entries={positions.data.map(item=>[item.id,item.designation,<span className={'rm-position-status '+(item.configured?'ready':'pending')}>{item.configured?'Configured':'Not configured'}</span>,<div className="rm-position-actions"><button type="button" className="hrms-text-button" aria-label={'Edit position: '+item.designation} onClick={()=>{setEditingPosition(item.designation);setConfigure(true);}}><Pencil size={19}/></button><button type="button" className="hrms-text-button" aria-label={'Delete position: '+item.designation} disabled={positionAction.busy} onClick={()=>deletePosition(item)}><Trash2 size={19}/></button></div>])} empty="No positions yet. Add a position above."/>}
     </Panel></div>}
     </CriteriaDialog>}
     <Panel title="Candidate information">
@@ -156,7 +156,7 @@ export default function ResumeMatching() {
       </>}
     </Panel>}
     <Panel title="Recent analyses"><p className="hrms-muted">Latest 100 analyses. Scores support HR review; no automatic rejection.</p><Notice state={history}/>
-      {history.data&&<Table columns={['Candidate','Position','Match','Processing','HR decision','Created','Action']} entries={history.data.map(row=>[row.id,row.candidate_name,row.criteria_snapshot.designation,percent(row.analysis?.final_score),row.stage,row.review_status,formatDate(row.created_at),<button type="button" className="hrms-text-button" onClick={()=>{setParams({result:row.id});setRevision(v=>v+1);}}>View analysis</button>])} empty="No analyses yet."/>}
+      {history.data&&<Table paginate columns={['Candidate','Position','Match','Processing','HR decision','Created','Action']} entries={history.data.map(row=>[row.id,row.candidate_name,row.criteria_snapshot.designation,percent(row.analysis?.final_score),row.stage,row.review_status,formatDate(row.created_at),<button type="button" className="hrms-text-button" onClick={()=>{setParams({result:row.id});setRevision(v=>v+1);}}>View analysis</button>])} empty="No analyses yet."/>}
     </Panel>
   </div>;
 }

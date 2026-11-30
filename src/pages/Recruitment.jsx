@@ -37,7 +37,7 @@ export function CandidateDirectory() {
         </div>
         <Notice state={list} />
         <Notice state={deletion} />
-        {list.data && <Table columns={[...columns, 'Actions']}
+        {list.data && <Table paginate columns={[...columns, 'Actions']}
           entries={records.map(candidate => [candidate.id,
             <Link to={'/recruitment/' + candidate.id}>{candidate.full_name}</Link>, candidate.designation, candidate.department, formatDate(candidate.interview_date),
             candidate.resume_id ? <Attachment compact file={{ id: candidate.resume_id, file_name: candidate.resume_name, mime_type: candidate.resume_type,

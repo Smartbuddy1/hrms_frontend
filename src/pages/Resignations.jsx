@@ -53,7 +53,7 @@ export default function Resignations() {
     </Panel>
     <Panel title="Submitted resignations">
       <Notice state={records} />
-      {records.data && <Table columns={[...columns, 'Actions']} empty="No resignations submitted yet." entries={records.data.map(row => [row.id, ...values(row),
+      {records.data && <Table paginate columns={[...columns, 'Actions']} empty="No resignations submitted yet." entries={records.data.map(row => [row.id, ...values(row),
         <button type="button" className="hrms-text-button" disabled={action.busy} onClick={() => {
           setDraft({ id: row.id, employee: String(row.employee_id), received: row.received, proposed: row.proposed, confirmed: row.confirmed, handover: row.handover, assets: row.assets, handover_to_id: row.handover_to_id ? String(row.handover_to_id) : '' });
           action.clear(); document.querySelector('.hrms-content')?.scrollTo({ top: 0, behavior: 'smooth' });

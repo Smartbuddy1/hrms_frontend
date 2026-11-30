@@ -159,6 +159,9 @@ a.hrms-stat:hover { border-color: var(--primary-color); }
 .hrms-table td > .hrms-inline { flex-wrap: nowrap; }
 .hrms-table tr:last-child td { border-bottom: none; }
 .hrms-table td a { font-weight: 700; }
+.hrms-pagination { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 0.25rem 0; flex-wrap: wrap; }
+.hrms-pagination .btn { min-height: 2.4rem; padding: 0.45rem 0.8rem; }
+.hrms-pagination-page { align-self: center; color: var(--text-secondary); font-size: 0.9rem; }
 .hrms-badge { display: inline-block; padding: 0.12rem 0.55rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .hrms-badge.neutral { color: var(--text-secondary); background: var(--slate-100); }
 .hrms-badge.good, .hrms-success { color: #047857; background: #d1fae5; }

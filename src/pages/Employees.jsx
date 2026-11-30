@@ -43,7 +43,7 @@ export function EmployeeDirectory() {
         </div>
         <Notice state={directory} />
         <Notice state={deletion} />
-        {directory.data && <Table columns={[...columns, 'Actions']}
+        {directory.data && <Table paginate columns={[...columns, 'Actions']}
           entries={rows.map(([id, ...values]) => [id, ...values, <div className="hrms-inline">
               <Link className="hrms-icon" aria-label={'View profile: ' + values[1]} title="View profile" to={'/employees/' + id}><Eye size={20} /></Link>
               {!values[5] && <Link className="hrms-icon" aria-label={'Edit employee: ' + values[1]} title="Edit employee" to={'/employees/' + id + '/edit'}><Pencil size={20} /></Link>}
@@ -128,11 +128,6 @@ function EmployeeForm({ id, initial }) {
     return { ...details, paid_leave_allowance: details.paid_leave_allowance ?? 6, casual_leave_allowance: details.casual_leave_allowance ?? 6, declaration: Boolean(details.declaration) };
   });
   const [validate, setValidate] = useState(false);
-  const suggestedId = useResource(!id ? '/employees/next-id' : null);
-  useEffect(() => {
-    if (!id && suggestedId.data) setForm(current => current.employee_number == null
-      ? { ...current, employee_number: suggestedId.data.employee_number } : current);
-  }, [id, suggestedId.data]);
   const [sameAddress, setSameAddress] = useState(false);
   const action = useAction();
   const navigate = useNavigate();
@@ -197,7 +192,6 @@ function EmployeeForm({ id, initial }) {
 
   return (
     <Panel title="Personal and employment details">
-      <Notice state={suggestedId} />
       <form onSubmit={save} onInvalid={() => setValidate(true)}>
         <fieldset className="hrms-fieldset" disabled={action.busy}>
           <div className="hrms-employee-photo-field">
