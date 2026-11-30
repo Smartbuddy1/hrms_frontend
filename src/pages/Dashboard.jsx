@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Briefcase, CalendarDays, ClipboardList, Folder, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, Briefcase, CalendarDays, ClipboardList, Clock3, Folder, UserPlus, Users } from 'lucide-react';
 import { Badge, daysLabel, formatDate, Heading, Notice, Panel, Table, useResource } from '../components/Hrms';
 import { hrRole, useAuth } from '../context/AuthContext';
 
@@ -87,6 +87,7 @@ function HRDashboard({ data, preview = false }) {
         ['Interviews', counts.interviews, 'This week', 'orange', ClipboardList, '/recruitment'],
         ['Pending Documents', counts.pending, 'To collect', 'violet', Folder, '/onboarding'],
         ['Outdoor Duty', counts.on_site, 'On site today', 'emerald', Briefcase, '/od'],
+        ['Pending Leave Requests', counts.pending_leave_requests, 'Awaiting HR review', 'orange', Clock3, '/leave?tab=management'],
       ]} />
       {!preview && <QuickActions actions={[
         { title: 'Add Employee', description: 'Create a new employee profile', href: '/employees/new', color: 'emerald', icon: UserPlus },

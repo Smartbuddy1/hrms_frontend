@@ -9,6 +9,7 @@ export default function Resignations() {
   const records = useResource('/resignations');
   const [draft, setDraft] = useState(empty);
   const action = useAction();
+  const availableEmployees = (directory.data || []).filter(person => String(person.id) === draft.employee || !(records.data || []).some(record => String(record.employee_id) === String(person.id)));
   const field = name => bound(draft, setDraft, name);
   const recipients = (directory.data || []).filter(person => String(person.id) !== draft.employee);
   const dateError = (draft.proposed && draft.proposed < draft.received) || (draft.confirmed && draft.confirmed < draft.received)
@@ -19,7 +20,7 @@ export default function Resignations() {
     event.preventDefault();
     if (dateError) return;
     const saved = await action.run(() => api('/resignations', { method: 'POST', body: {
-      employee_id: draft.employee, received: draft.received, proposed: draft.proposed, confirmed: draft.confirmed, handover: draft.handover, assets: draft.assets, handover_to_id: draft.handover_to_id,
+      id: draft.id, employee_id: draft.employee, received: draft.received, proposed: draft.proposed, confirmed: draft.confirmed, handover: draft.handover, assets: draft.assets, handover_to_id: draft.handover_to_id,
     } }), 'Resignation submitted successfully.');
     if (saved) { records.reload(); setDraft(empty); }
   }
@@ -28,12 +29,12 @@ export default function Resignations() {
       { name: 'Saved exit records', columns, rows: (records.data || []).map(values) },
     ]} /></Heading>
     <Panel title="Exit record">
-      <p className="hrms-muted">Submit the employee's resignation. For the same employee and resignation received date, submitting again updates the existing record.</p>
+      <p className="hrms-muted">One resignation per employee. Use Load record below to update an existing resignation.</p>
       <Notice state={directory} />
       <form onSubmit={submit}>
         <fieldset className="hrms-fieldset" disabled={action.busy}>
           <div className="form-grid hrms-grid hrms-form-section">
-            <Field label="Employee" required options={employeeOptions(directory.data || [], 'Select employee')} disabled={!directory.data} {...field('employee')}
+            <Field label="Employee" required options={employeeOptions(availableEmployees, 'Select employee')} disabled={!directory.data || !records.data || Boolean(draft.id)} {...field('employee')}
               onChange={event => setDraft({ ...draft, employee: event.target.value, handover_to_id: draft.handover_to_id === event.target.value ? '' : draft.handover_to_id })} />
             <Field label="Resignation received" type="date" required {...field('received')} />
             <Field label="Proposed last working day" type="date" required min={draft.received} error={dateError} {...field('proposed')} />
@@ -43,7 +44,7 @@ export default function Resignations() {
             <Field label="Asset clearance" required options={states} {...field('assets')} />
           </div>
           <div className="hrms-form-actions">
-            <Primary busy={action.busy} disabled={!directory.data || Boolean(dateError)}>Submit exit record</Primary>
+            <Primary busy={action.busy} disabled={!directory.data || !records.data || Boolean(dateError)}>{draft.id ? 'Update exit record' : 'Submit exit record'}</Primary>
             <button className="btn btn-secondary" type="button" onClick={() => { setDraft(empty); action.clear(); }}>Clear form</button>
           </div>
         </fieldset>
@@ -54,7 +55,7 @@ export default function Resignations() {
       <Notice state={records} />
       {records.data && <Table columns={[...columns, 'Actions']} empty="No resignations submitted yet." entries={records.data.map(row => [row.id, ...values(row),
         <button type="button" className="hrms-text-button" disabled={action.busy} onClick={() => {
-          setDraft({ employee: String(row.employee_id), received: row.received, proposed: row.proposed, confirmed: row.confirmed, handover: row.handover, assets: row.assets, handover_to_id: row.handover_to_id ? String(row.handover_to_id) : '' });
+          setDraft({ id: row.id, employee: String(row.employee_id), received: row.received, proposed: row.proposed, confirmed: row.confirmed, handover: row.handover, assets: row.assets, handover_to_id: row.handover_to_id ? String(row.handover_to_id) : '' });
           action.clear(); document.querySelector('.hrms-content')?.scrollTo({ top: 0, behavior: 'smooth' });
         }}>Load record</button>,
       ])} />}

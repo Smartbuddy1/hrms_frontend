@@ -102,7 +102,7 @@ export function Check({ label, form, setForm, name, required, error }) {
 export function Table({ columns, entries, empty = 'No records yet.' }) {
   return (
     <div className="hrms-table-scroll">
-      <table className="hrms-table">
+      <table className="hrms-table" style={{ '--hrms-table-min-width': `${columns.length * 8}rem` }}>
         <thead><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
         <tbody>
           {entries.map(([id, ...cells]) => <tr key={id}>{cells.map((cell, index) => <td key={index}>{cell}</td>)}</tr>)}

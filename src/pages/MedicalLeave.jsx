@@ -74,7 +74,7 @@ export function MedicalLeaveForm({ employee, onSubmitted }) {
         <Field label="Medical urgency reason" multiline required maxLength={3000} placeholder="Explain the medical urgency"  {...field('reason')}/>
         <Field label="Remarks (optional)" multiline maxLength={3000} placeholder="Additional information, if any"  {...field('remarks')}/>
       </div>
-      <p>Medical report required — PDF, JPG or PNG, up to 8 MiB. Choose camera or upload.</p>
+      <p><span className="hrms-required-star" aria-label="Required">* </span>Medical report required — PDF, JPG or PNG, up to 8 MiB. Choose camera or upload.</p>
       <div className="hrms-form-actions">
         <button type="button" className="btn btn-secondary" onClick={startCamera} disabled={cameraOpen}><Camera size={18}/>Camera</button>
         <button type="button" className="btn btn-secondary" onClick={()=>browse.current.click()}><Upload size={18}/>Upload medical report</button>
@@ -94,35 +94,33 @@ export function MedicalLeaveForm({ employee, onSubmitted }) {
 export function MedicalLeaveRequests({ hr, onReviewed }) {
   const list=useResource('/medical-leave');
   const [selected,setSelected]=useState(null);
-  const [linkExisting,setLinkExisting]=useState(false);
-  const overlaps=useResource(selected?.status==='Pending'?'/medical-leave/'+selected.id+'/overlaps':null);
-  const existing=overlaps.data?.length===1?overlaps.data[0]:null;
   const [identity,setIdentity]=useState(false);
   const [type,setType]=useState('CL');const [management,setManagement]=useState(false);
-  const linkable=existing&&!existing.already_linked&&existing.approved_management&&existing.approved_hr&&existing.leave_type===type&&existing.from_date<=selected.from_date&&existing.to_date>=selected.to_date;
-  const events=useResource(selected?'/medical-leave/'+selected.id+'/events':null);
+  const events=useResource(selected && selected.status!=='Pending'?'/medical-leave/'+selected.id+'/events':null);
   const action=useAction();
   async function review(decision){
     if(action.busy)return;
-    if(!window.confirm(decision==='Approved'?(linkExisting?'Approve and link to the existing leave without deducting additional days?':'Approve this request and record leave?'):'Reject this medical leave request?'))return;
-    if(await action.run(()=>api('/medical-leave/'+selected.id+'/review',{method:'POST',body:{decision,leave_type:type,approved_management:management,identity_confirmed:identity,existing_leave_id:linkExisting&&linkable?existing.id:undefined}}),'Request '+decision.toLowerCase()+'.')){list.reload();events.reload();setSelected(null);onReviewed?.();}
+    if(!window.confirm(decision==='Approved'?'Approve this request? Previously approved days will not be deducted again.':'Reject this medical leave request?'))return;
+    if(await action.run(()=>api('/medical-leave/'+selected.id+'/review',{method:'POST',body:{decision,leave_type:type,approved_management:management,identity_confirmed:identity}}),'Request '+decision.toLowerCase()+'.')){list.reload();events.reload();setSelected(null);onReviewed?.();}
   }
   return <Panel title={hr?'Medical leave requests and logs':'My medical leave requests'}>
     <Notice state={list}/><Notice state={action}/>
-    {list.data&&<Table columns={['Employee','Department','Role','From','To','Days','Reason','Remarks','Status','Action']} entries={list.data.map(r=>[r.id,r.full_name,r.department,r.designation,formatDate(r.from_date),formatDate(r.to_date),r.days,r.reason,r.remarks||'—',<Badge>{r.status}</Badge>,<button type="button" className="hrms-text-button" onClick={()=>{setSelected(r);setLinkExisting(false);setManagement(false);setIdentity(false);action.clear();}}>View request</button>])} empty="No medical leave requests yet."/>}
-    {selected&&<section><h3>{selected.full_name} — {selected.status}</h3>
+    {list.data&&<Table columns={['Employee','Leave dates','Days','Status','Action']} entries={list.data.map(r=>[r.id,r.full_name,formatDate(r.from_date)+' to '+formatDate(r.to_date),r.days,<Badge tone={r.status==='Pending'?'warning':r.status==='Approved'?'good':'neutral'}>{r.status}</Badge>,<button type="button" className="hrms-text-button" onClick={()=>{setSelected(r);setManagement(false);setIdentity(false);action.clear();}}>View request</button>])} empty="No medical leave requests yet."/>}
+    {selected&&<section className="medical-review" aria-label="Review medical leave">
+      <div className="medical-review-header"><div><h3>{selected.full_name}</h3><p className="hrms-muted">{selected.department} ? {selected.designation}</p></div><Badge tone={selected.status==='Pending'?'warning':'neutral'}>{selected.status}</Badge></div>
+      <div className="medical-review-summary"><div><small>Requested leave</small><strong>{formatDate(selected.from_date)} to {formatDate(selected.to_date)}</strong></div><div><small>Total days</small><strong>{selected.days} days</strong></div></div>
+      <div><strong>Medical reason</strong><p>{selected.reason}</p>{selected.remarks&&<p className="hrms-muted">Remarks: {selected.remarks}</p>}</div>
       {Boolean(selected.has_report)&&<MedicalReport id={selected.id}/>}
-      {hr&&selected.status==='Pending'&&<>{!selected.identity_verified&&<><p className="hrms-muted">Submitted without login. Confirm this request directly with the employee.</p><label className="hrms-check"><input type="checkbox" checked={identity} onChange={e=>setIdentity(e.target.checked)}/>Request confirmed with employee</label></>}<Field label="Charge approved leave to" options={[["PL","Paid Leave"],["CL","Casual Leave"]]} value={type} onChange={e=>{setType(e.target.value);setLinkExisting(false);}}/><label className="hrms-check"><input type="checkbox" checked={management} onChange={e=>setManagement(e.target.checked)}/>Approved by Management</label>
-        <Notice state={overlaps}/>
-        {overlaps.data?.length>0&&<div className="hrms-panel" aria-label="Existing leave records">
-          <h4>Existing leave for these dates</h4>
-          <p>Requested dates: {formatDate(selected.from_date)} to {formatDate(selected.to_date)}. Avoid recording the same days twice.</p>
-          <Table columns={['Record','From','To','Leave type','Approval']} entries={overlaps.data.map(r=>[r.id,'#'+r.id,formatDate(r.from_date),formatDate(r.to_date),r.leave_type==='PL'?'Paid Leave':'Casual Leave',r.approved_management&&r.approved_hr?'Approved':'Pending approval'])}/>
-          {linkable?<label className="hrms-check"><input type="checkbox" checked={linkExisting} onChange={e=>setLinkExisting(e.target.checked)}/>Link this request to the existing approved leave. Do not deduct days again.</label>:<p>The existing leave must cover all requested dates, have the same leave type, be fully approved and not already linked to another request. Correct conflicting records before approval.</p>}
-          <Link to="/leave?tab=records">Review Leave Records</Link>
-        </div>}
-        <div className="hrms-form-actions"><button type="button" className="btn btn-primary" disabled={action.busy||overlaps.loading||Boolean(overlaps.error)||(overlaps.data?.length>0&&!(linkable&&linkExisting))||!management||(!selected.identity_verified&&!identity)} onClick={()=>review('Approved')}>Approve leave</button><button type="button" className="btn btn-secondary" disabled={action.busy} onClick={()=>review('Rejected')}>Reject request</button></div></>}
-      <Notice state={events}/>{events.data&&<Table columns={['Event','By','Date']} entries={events.data.map((v,i)=>[i,v.event,v.actor||'Public submission',formatDate(v.occurred_at)])}/>}
+      {hr&&selected.status==='Pending'&&<>
+        <div className="medical-approval"><h4>Approval</h4>
+          <Field label="Leave type" required options={[["PL","Paid Leave"],["CL","Casual Leave"]]} value={type} onChange={e=>{setType(e.target.value);}}/>
+          {!selected.identity_verified&&<label className="hrms-check"><input type="checkbox" checked={identity} onChange={e=>setIdentity(e.target.checked)}/>I confirmed this request with the employee <span className="hrms-required-star">*</span></label>}
+          <label className="hrms-check"><input type="checkbox" checked={management} onChange={e=>setManagement(e.target.checked)}/>Management has approved this leave <span className="hrms-required-star">*</span></label>
+        </div>
+        <p className="medical-approval-hint" role="status">{!selected.identity_verified&&!identity?'Confirm the request with the employee to continue.':!management?'Confirm Management approval to continue.':'Confirmations completed. Dates and available balance will be checked when you approve.'}</p>
+        <div className="hrms-form-actions"><button type="button" className="btn btn-primary" disabled={action.busy||!management||(!selected.identity_verified&&!identity)} onClick={()=>review('Approved')}>Approve leave</button><button type="button" className="btn btn-secondary hrms-danger" disabled={action.busy} onClick={()=>review('Rejected')}>Reject request</button></div>
+      </>}
+      {selected.status!=='Pending'&&<details className="medical-review-history"><summary>Request history</summary><Notice state={events}/>{events.data&&<Table columns={['Event','By','Date']} entries={events.data.map((v,i)=>[i,v.event,v.actor||'Public submission',formatDate(v.occurred_at)])}/>}</details>}
       <button type="button" className="btn btn-secondary" onClick={()=>setSelected(null)}>Close request</button>
     </section>}
   </Panel>;

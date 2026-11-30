@@ -1,10 +1,10 @@
 ﻿import React, { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { api, upload } from '../api/hrms';
-import { addDownload, Attachment, DocumentGroup, FileUpload, resumeTypes } from '../components/Documents';
+import { addDownload, Attachment, DocumentGroup, resumeTypes } from '../components/Documents';
 import ReportActions from '../components/ReportActions';
-import { ActionLink, Badge, bound, DetailsList, Field, formatDate, Heading, isMobileNumber, Notice, Panel, Primary, Table, useAction, useResource } from '../components/Hrms';
+import { ActionLink, Badge, bound, DetailsList, Field, formatDate, Heading, Notice, Panel, Primary, Table, useAction, useResource } from '../components/Hrms';
 
 export function CandidateDirectory() {
   const list = useResource('/recruitment');
@@ -44,6 +44,7 @@ export function CandidateDirectory() {
               uploaded_at: candidate.resume_uploaded_at, uploader: candidate.resume_uploader }} /> : 'Pending',
             <Badge tone={candidate.result === 'Selected' ? 'good' : 'neutral'}>{candidate.result || 'Scheduled'}</Badge>,
             <div className="hrms-inline">
+              <Link className="hrms-icon" title="View candidate" aria-label={'View candidate: ' + candidate.full_name} to={'/recruitment/' + candidate.id}><Eye size={20} /></Link>
               <Link className="hrms-icon" title="Edit candidate" aria-label={'Edit candidate: ' + candidate.full_name} to={'/recruitment/' + candidate.id + '?edit=1'}><Pencil size={20} /></Link>
               <button type="button" className="hrms-icon hrms-danger" title="Delete candidate" aria-label={'Delete candidate: ' + candidate.full_name}
                 disabled={deletion.busy} onClick={() => remove(candidate)}><Trash2 size={20} /></button>
@@ -90,14 +91,14 @@ export function CandidateProfile() {
         {!editing&&<>
         <Panel title="Candidate résumé">
           {profile.data.resume ?
-            <Attachment file={profile.data.resume} accept={resumeTypes} editable onSaved={refresh} /> :
-            <FileUpload label="Choose résumé file" accept={resumeTypes} path={'/files/candidates/' + id + '/resume'} onSaved={refresh} />}
+            <Attachment file={profile.data.resume} accept={resumeTypes} /> :
+            <p className="hrms-muted">No résumé uploaded.</p>}
         </Panel>
         <Panel title="Candidate attachments">
-          <DocumentGroup documents={profile.data.documents || []} candidateId={id} editable onSaved={refresh} />
+          <DocumentGroup documents={profile.data.documents || []} candidateId={id} />
         </Panel>
         </>}
-        <FeedbackForm key={id} data={profile.data} id={id} />
+        <FeedbackForm key={id + '-' + editing} data={profile.data} id={id} readOnly={!editing} />
       </>}
     </>
   );
@@ -113,12 +114,13 @@ function CandidateForm({ id, initial, onSaved, cancel }) {
   const action = useAction();
   const navigate = useNavigate();
   const field = name => bound(form, setForm, name);
-  const mobileError = isMobileNumber(form.mobile) ? '' : 'Enter a valid mobile number.';
+  const mobileError = /^[0-9]{10}$/.test(form.mobile || '') ? '' : 'Enter exactly 10 digits for the mobile number.';
+  const emailError = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email || '') ? '' : 'Enter a valid email address, e.g. candidate@example.com.';
 
   async function save(event) {
     event.preventDefault();
     setValidate(true);
-    if (mobileError || fileError) {
+    if (mobileError || emailError || fileError) {
       action.clear();
       return;
     }
@@ -142,13 +144,13 @@ function CandidateForm({ id, initial, onSaved, cancel }) {
 
   return (
     <Panel title="Candidate details">
-      <form onSubmit={save}>
+      <form onSubmit={save} onInvalid={() => setValidate(true)}>
         <fieldset className="hrms-fieldset" disabled={action.busy}>
           <div className="form-grid hrms-grid">
             <Field label="Candidate name" placeholder="Enter candidate's full name" required maxLength={160} {...field('full_name')} />
-            <Field label="Mobile number" type="tel" placeholder="Enter candidate's mobile number" maxLength={24} required
+            <Field label="Mobile number" type="tel" inputMode="numeric" pattern="[0-9]{10}" placeholder="Enter 10-digit mobile number" maxLength={10} required
               error={validate && mobileError} {...field('mobile')} />
-            <Field label="Email" type="email" placeholder="candidate@example.com" required maxLength={254} {...field('email')} />
+            <Field label="Email" type="email" pattern={'[^\\s@]+@[^\\s@]+\\.[^\\s@]+'} error={validate && emailError} placeholder="candidate@example.com" required maxLength={254} {...field('email')} />
             <Field label="Applied designation" placeholder="e.g. Design Engineer" required maxLength={120} {...field('designation')} />
             <Field label="Department" placeholder="e.g. Engineering" required maxLength={120} {...field('department')} />
             <Field label="Scheduled interview date" type="date" placeholder="Choose the scheduled interview date" required {...field('interview_date')} />
@@ -175,7 +177,7 @@ function CandidateForm({ id, initial, onSaved, cancel }) {
   );
 }
 
-function FeedbackForm({ id, data }) {
+function FeedbackForm({ id, data, readOnly = false }) {
   const initial = data.feedback || { interview_date: data.candidate.interview_date };
   const [form, setForm] = useState(initial);
   const action = useAction();
@@ -202,6 +204,21 @@ function FeedbackForm({ id, data }) {
       }
     });
   }
+
+  if (readOnly) return <Panel title="Interview feedback">
+    {data.feedback ? <>
+      <DetailsList entries={[
+        ['Interview date', formatDate(data.feedback.interview_date)], ['Interviewer name', data.feedback.interviewer],
+        ['Technical skills', data.feedback.technical + ' / 5'], ['Communication skills', data.feedback.communication + ' / 5'],
+        ['Experience', data.feedback.experience + ' / 5'], ['Interview result', data.feedback.result],
+        ['Overall feedback', data.feedback.overall_feedback], ['Remarks', data.feedback.remarks || '—'],
+        ...(data.feedback.result === 'Rejected' ? [['Reason for rejection', data.feedback.rejection_reason],
+          ...(data.feedback.rejection_reason === 'Other' ? [['Other explanation', data.feedback.other_explanation]] : [])] : []),
+      ]}/>
+      <div className="hrms-form-actions"><button type="button" className="btn btn-secondary" disabled={downloadAction.busy} onClick={downloadFeedback}>Download feedback</button></div>
+      <Notice state={downloadAction}/>
+    </> : <p className="hrms-muted">Interview feedback has not been recorded yet.</p>}
+  </Panel>;
 
   return (
     <Panel title="Interview feedback">

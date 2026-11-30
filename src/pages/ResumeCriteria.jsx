@@ -28,7 +28,6 @@ export default function ResumeCriteria({ positions, initialPosition, onSaved, on
         <div className="form-grid hrms-grid">
           <Field label="Position to configure" required options={[[ '', 'Select existing position'],...positions.map(p=>[p.id,p.designation])]} value={selectedId}
             onChange={e=>{const item=positions.find(p=>p.id===e.target.value);setSelectedId(e.target.value);setDesignation(item?.designation||'');setForm(values(item?.criteria));save.clear();}}/>
-          <Field label="Position name" required maxLength={160} value={designation} onChange={e=>setDesignation(e.target.value)} placeholder="Enter position name"/>
           <Field label="Minimum experience (years)" type="number" min="0" max="60" step="0.1" placeholder="Leave blank if not configured" {...bind('experience_years')}/>
           <Field label="Job Description" multiline required minLength={30} maxLength={20000} placeholder="Enter responsibilities and job requirements (at least 30 characters)" {...bind('job_description')}/>
           <Field label="Required Skills" multiline maxLength={10000} placeholder="Separate skills with commas, e.g. Java, Spring Boot, SQL" {...bind('required_skills')}/>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '../api/hrms';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarDays, ClipboardList } from 'lucide-react';
@@ -58,6 +58,14 @@ export default function Attendance({ module }) {
   const directory = useResource(hr ? '/employees' : null);
   const [filter, setFilter] = useState({ employee: '', year: today().slice(0, 4) });
   const [yearInput, setYearInput] = useState(filter.year);
+  const linkedEmployee = params.get('employee');
+  const linkedYear = params.get('year');
+  useEffect(() => {
+    if (linkedEmployee && /^\d{4}$/.test(linkedYear || '')) {
+      setFilter({ employee: linkedEmployee, year: linkedYear });
+      setYearInput(linkedYear);
+    }
+  }, [linkedEmployee, linkedYear]);
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState('');
   const [revision, setRevision] = useState(0);
@@ -173,8 +181,8 @@ function AttendanceForm({ module, entry, employees, selected, onSaved, cancel })
           <Field label="To date" type="date" placeholder="Choose the end date" required error={dateError} {...field('to_date')} />
           <Field label={leave ? 'Total leave days' : 'Total OD days'} placeholder="Calculated from the date range" readOnly value={days} />
           {leave && <Field label="Leave reason" placeholder="Briefly describe the reason for leave" required maxLength={3000} multiline {...field('reason')} />}
-          <Field label="Approved by Management" options={yesNo} {...field('approved_management')} />
-          {leave && <Field label="Approved by HR" options={yesNo} {...field('approved_hr')} />}
+          <Field label="Approved by Management" required options={yesNo} {...field('approved_management')} />
+          {leave && <Field label="Approved by HR" required options={yesNo} {...field('approved_hr')} />}
         </div>
         <div className="hrms-form-actions">
           <Primary busy={action.busy}>{leave ? 'Save leave entry' : 'Save duty entry'}</Primary>

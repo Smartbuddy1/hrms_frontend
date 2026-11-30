@@ -88,7 +88,7 @@ function EmployeeProfile({ person }) {
     <>
       <Panel title="Personal and employment details">
         <DetailsList entries={[
-          ['Employee number', person.employee_number], ['Full name', person.full_name],
+          ['Employee ID', person.employee_number], ['Full name', person.full_name],
           ['Designation', person.designation], ['Department', person.department], ['Joining date', formatDate(person.joining_date)],
           ['Annual paid leave allowance', String(person.paid_leave_allowance ?? 6)],
           ['Annual casual leave allowance', String(person.casual_leave_allowance ?? 6)],
@@ -128,6 +128,11 @@ function EmployeeForm({ id, initial }) {
     return { ...details, paid_leave_allowance: details.paid_leave_allowance ?? 6, casual_leave_allowance: details.casual_leave_allowance ?? 6, declaration: Boolean(details.declaration) };
   });
   const [validate, setValidate] = useState(false);
+  const suggestedId = useResource(!id ? '/employees/next-id' : null);
+  useEffect(() => {
+    if (!id && suggestedId.data) setForm(current => current.employee_number == null
+      ? { ...current, employee_number: suggestedId.data.employee_number } : current);
+  }, [id, suggestedId.data]);
   const [sameAddress, setSameAddress] = useState(false);
   const action = useAction();
   const navigate = useNavigate();
@@ -192,6 +197,7 @@ function EmployeeForm({ id, initial }) {
 
   return (
     <Panel title="Personal and employment details">
+      <Notice state={suggestedId} />
       <form onSubmit={save} onInvalid={() => setValidate(true)}>
         <fieldset className="hrms-fieldset" disabled={action.busy}>
           <div className="hrms-employee-photo-field">
@@ -213,7 +219,7 @@ function EmployeeForm({ id, initial }) {
             <Notice state={photoDocs} />
           </div>
           <div className="form-grid hrms-grid">
-            <Field label="Employee number" placeholder="e.g. AI-024" required maxLength={40} {...field('employee_number')} />
+            <Field label="Employee ID" placeholder="Enter employee ID" required maxLength={40} {...field('employee_number')} />
             <Field label="Full name" placeholder="First name Middle name Last name" required maxLength={160}
               error={validate && nameError} {...field('full_name')} />
             <Field label="Joining date" type="date" placeholder="Choose the joining date" required {...field('joining_date')} />
@@ -319,7 +325,7 @@ export function MyProfile() {
         <Notice state={profile} />
         {person && <dl className="hrms-details">
           {Object.entries({
-            'Employee number': person.employee_number, 'Full name': person.full_name, Designation: person.designation,
+            'Employee ID': person.employee_number, 'Full name': person.full_name, Designation: person.designation,
             Department: person.department, 'Joining date': formatDate(person.joining_date), 'Mobile number': person.mobile,
           }).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
         </dl>}

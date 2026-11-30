@@ -1,4 +1,15 @@
 .resume-matching { display: grid; gap: 20px; }
+.rm-dialog-overlay { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px; background: #0f172a80; backdrop-filter: blur(3px); overscroll-behavior: contain; }
+.rm-dialog.resume-matching { width: min(100%, 1040px); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; gap: 0; min-height: 0; background: var(--surface-bg); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: 0 24px 70px #0f172a40; overflow: hidden; }
+.rm-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+.rm-dialog-header h2 { margin: 0; font-size: 1.2rem; }
+.rm-dialog-body { overflow-y: auto; overscroll-behavior: contain; padding: 24px; display: grid; gap: 24px; min-height: 0; }
+.rm-dialog button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+@media(max-width:600px) {
+  .rm-dialog-overlay { padding: 12px; }
+  .rm-dialog.resume-matching { max-height: calc(100dvh - 24px); border-radius: 14px; }
+  .rm-dialog-header, .rm-dialog-body { padding: 16px; }
+}
 .resume-matching .rm-position-entry { display: flex; align-items: flex-end; gap: 16px; margin: 8px 0 24px; }
 .resume-matching .rm-position-entry .form-group { flex: 1; max-width: 480px; min-width: 0; margin: 0; }
 .resume-matching .rm-position-entry .form-input,
@@ -14,6 +25,8 @@
 .resume-matching .rm-position-status { display: inline-block; padding: 5px 10px; border-radius: 20px; font-size: .8rem; white-space: nowrap; }
 .resume-matching .rm-position-status.ready { background: #10b98118; color: #047857; }
 .resume-matching .rm-position-status.pending { background: #f59e0b18; color: #92400e; }
+[data-theme='dark'] .resume-matching .rm-position-status.ready { color: #6ee7b7; }
+[data-theme='dark'] .resume-matching .rm-position-status.pending { color: #fcd34d; }
 @media(max-width:600px) {
   .resume-matching .rm-position-entry { flex-direction: column; align-items: stretch; gap: 12px; }
   .resume-matching .rm-position-entry .form-group { max-width: none; }

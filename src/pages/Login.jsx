@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Smartphone, Lock, Eye, EyeOff, Sun, Moon, Loader2, ArrowRight, LockKeyhole } from 'lucide-react';
-import { isMobileNumber, Notice } from '../components/Hrms';
+import { Notice } from '../components/Hrms';
 import logoImg from '../assets/logo.png';
 import { useNotify } from '../components/Notifications';
 
@@ -18,8 +18,9 @@ const Login = () => {
   const formRef = useRef(null);
   const navigate = useNavigate();
   const mobileError = !username.trim() ? 'Enter your registered mobile number.' :
-    isMobileNumber(username) ? '' : 'Enter a valid mobile number.';
-  const passwordError = password ? '' : 'Enter your password.';
+    /^\d{10}$/.test(username) ? '' : 'Enter exactly 10 digits.';
+  const passwordError = !password ? 'Enter your password.' :
+    password.length < 6 ? 'Password must contain at least 6 characters.' : '';
 
   // Local theme state synchronized with document and localStorage
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
@@ -89,6 +90,7 @@ const Login = () => {
 
         {/* Form Section */}
         <div>
+          {(error?.message || sessionError) && <p className="hrms-muted" role="status" style={{ marginBottom: '0.75rem' }}>{error?.message || sessionError}</p>}
           <Notice state={error ? {
             error: error.message,
             reload: !error.status || error.status >= 500 ? () => formRef.current?.requestSubmit() : undefined,
@@ -106,10 +108,12 @@ const Login = () => {
                   autoComplete="username"
                   className="form-input"
                   style={{ paddingLeft: '2.75rem', height: '3.25rem', fontSize: '1rem', backgroundColor: 'var(--surface-bg)' }}
-                  placeholder="Enter registered mobile number"
+                  placeholder="Enter 10-digit mobile number"
                   value={username}
                   onChange={event => { setUsername(event.target.value); setError(null); }}
-                  maxLength={24}
+                  inputMode="numeric"
+                  pattern="[0-9]{10}"
+                  maxLength={10}
                   aria-invalid={Boolean(attempted && mobileError)}
                   aria-describedby={attempted && mobileError ? 'login-mobile-error' : undefined}
                   required
@@ -133,6 +137,7 @@ const Login = () => {
                   value={password}
                   onChange={event => { setPassword(event.target.value); setError(null); }}
                   maxLength={128}
+                  minLength={6}
                   aria-invalid={Boolean(attempted && passwordError)}
                   aria-describedby={attempted && passwordError ? 'login-password-error' : undefined}
                   required

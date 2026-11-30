@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
     base: env.VITE_BASE_PATH || '/',
     plugins: [react()],
     optimizeDeps: { include: ['jspdf', 'jspdf-autotable', 'exceljs'] },
-    server: { port: 5175, strictPort: env.VITE_HRMS_LOCAL_PREVIEW !== 'true', proxy },
+    server: { host: env.VITE_HRMS_DEV_HOST || 'localhost', port: 5175, strictPort: env.VITE_HRMS_LOCAL_PREVIEW !== 'true', proxy },
     preview: { port: 5175, strictPort: true, proxy },
   };
 });

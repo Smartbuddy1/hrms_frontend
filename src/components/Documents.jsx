@@ -137,11 +137,11 @@ export function DocumentGroup({ documents, employeeId, candidateId, editable, on
         const accept = item.imagesOnly ? imageTypes : onboardingTypes;
         return <section className="hrms-document" key={item.kind} aria-label={item.label}>
           <div className="hrms-document-label">
-            <h3>{item.label}</h3>
+            <h3>{item.label}{item.required && <span className="hrms-required-star" aria-label="Required"> *</span>}</h3>
             {editable && <small>{item.required ? 'Required' : item.requirement ? 'Not applicable to this employee' : 'Optional'}
               {item.max > 1 && !candidateId ? ' · ' + item.files.length + ' of ' + item.max + ' files' : ''}</small>}
           </div>
-          <Badge tone={item.status === 'Uploaded' ? 'good' : item.required ? 'warning' : 'neutral'}>{item.status}</Badge>
+          <Badge tone={item.status === 'Uploaded' ? 'good' : 'warning'}>{item.status}</Badge>
           {item.files.map(file => <Attachment key={file.id} file={file} accept={accept} editable={editable} onSaved={onSaved} />)}
           {editable && item.files.length < item.max && <FileUpload label={'Choose ' + item.label + ' file'} accept={accept}
             path={candidateId ? '/files/candidates/' + candidateId + '/' + item.route : '/files/employees/' + employeeId + '/' + item.kind}

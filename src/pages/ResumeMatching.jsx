@@ -5,6 +5,7 @@ import { api } from '../api/hrms';
 import { Badge, Field, Heading, Notice, Panel, Table, useAction, useResource, formatDate } from '../components/Hrms';
 import './ResumeMatching.css';
 import ResumeCriteria from './ResumeCriteria';
+import CriteriaDialog from '../components/CriteriaDialog';
 
 const stages = [ ['queued','Resume uploaded'], ['extracting','Extracting resume information'], ['identifying','Identifying skills'],
   ['comparing','Comparing job requirements'], ['calculating','Calculating matching score'] ];
@@ -102,7 +103,8 @@ export default function ResumeMatching() {
     <Heading title="Resume Matching"><button type="button" className="btn btn-primary" disabled={!positions.data} onClick={()=>{setConfigure(true);setCriteriaMessage('');}}>Configure Criteria</button></Heading>
     <p className="hrms-muted">Analyze candidate resumes against existing job positions using AI.</p>
     <Notice state={{success:criteriaMessage}}/>
-    {configure&&positions.data&&<ResumeCriteria key={editingPosition} positions={positions.data} initialPosition={editingPosition||positions.data?.find(p=>p.id===position)?.designation} onClose={()=>{setConfigure(false);setEditingPosition('');}} onSaved={saved=>{
+    {configure&&<CriteriaDialog onClose={()=>{setConfigure(false);setEditingPosition('');}}>
+    {positions.data&&<ResumeCriteria key={editingPosition} positions={positions.data} initialPosition={editingPosition||positions.data?.find(p=>p.id===position)?.designation} onClose={()=>{setConfigure(false);setEditingPosition('');}} onSaved={saved=>{
       positions.reload();setPosition(saved.id);setRequestId(crypto.randomUUID());setConfigure(false);setCriteriaMessage('Criteria saved for '+saved.designation+'.');
     }}/>}
     {configure&&<div className="rm-positions"><Panel title="Positions">
@@ -110,6 +112,7 @@ export default function ResumeMatching() {
       <Notice state={positionAction}/><Notice state={positions}/>
       {positions.data&&<Table columns={['Position','Criteria','Actions']} entries={positions.data.map(item=>[item.id,item.designation,<span className={'rm-position-status '+(item.configured?'ready':'pending')}>{item.configured?'Configured':'Not configured'}</span>,<div className="rm-position-actions"><button type="button" className="hrms-text-button" aria-label={'Edit position: '+item.designation} onClick={()=>{setEditingPosition(item.designation);setConfigure(true);}}><Pencil size={19}/></button><button type="button" className="hrms-text-button" aria-label={'Delete position: '+item.designation} disabled={positionAction.busy} onClick={()=>deletePosition(item)}><Trash2 size={19}/></button></div>])} empty="No positions yet. Add a position above."/>}
     </Panel></div>}
+    </CriteriaDialog>}
     <Panel title="Candidate information">
       <Notice state={positions}/>
       {positions.data && !positions.data.some(p=>p.configured) && <p className="rm-warning">No position has approved matching criteria yet. Configure the existing position's job description and requirements before analyzing.</p>}
@@ -127,7 +130,7 @@ export default function ResumeMatching() {
           {criteria && <details className="rm-criteria"><summary>View configured position criteria</summary><p>{criteria.job_description}</p><p>Required skills: {criteria.required_skills.join(', ')||'Not Configured'}</p><p>Experience: {criteria.experience_years==null?'Not Configured':criteria.experience_years+' years'}</p><p>Education (any one): {criteria.education_requirements.join(', ')||'Not Configured'}</p></details>}
           <div className={'rm-dropzone'+(dragging?' dragging':'')} onDragOver={e=>{e.preventDefault();if(!submit.busy)setDragging(true);}}
             onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);if(submit.busy)return;if(e.dataTransfer.files.length!==1){setFileError('Upload one resume at a time.');return;}chooseFile(e.dataTransfer.files[0]);}}>
-            <Upload size={28} aria-hidden="true"/><p>Drag and drop one resume here</p>
+            <Upload size={28} aria-hidden="true"/><p>Drag and drop one resume here <span className="hrms-required-star" aria-label="Required">*</span></p>
             <button type="button" className="btn btn-secondary" onClick={()=>input.current?.click()}>Browse Files</button>
             <input ref={input} className="rm-file-input" aria-label="Upload resume" type="file" accept=".pdf,.docx" onChange={e=>{chooseFile(e.target.files[0]||null);e.target.value='';}}/>
             <small>Text-based PDF or DOCX · Maximum 8 MiB · Scanned PDFs require OCR, which is not configured.</small>
