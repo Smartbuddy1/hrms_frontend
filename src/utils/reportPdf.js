@@ -8,8 +8,9 @@ const blue = '#2563eb';
 const gray = '#475569';
 
 export async function createReportPdf({ title, context, sections }) {
-  const orientation = sections.some(section => section.columns.length > 7) ? 'landscape' : 'portrait';
-  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation, compress: true });
+  // Every report stays on A4 portrait paper. Dense tables use compact spacing
+  // and proportional column widths so headers and values remain legible.
+  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
   const margin = pdfReportMargins(context);
   const tableWidth = doc.internal.pageSize.getWidth() - margin.left - margin.right;
   const reportTitle = title.toUpperCase() + ' REPORT';
@@ -31,7 +32,7 @@ export async function createReportPdf({ title, context, sections }) {
       body: rows.length ? rows : [[empty]],
       theme: 'grid',
       rowPageBreak: 'avoid',
-      styles: { fontSize, cellPadding: 9, lineColor: blue, lineWidth: 0.35, halign: 'center', valign: 'top', textColor: gray },
+      styles: { fontSize: 8.5, cellPadding: 5, lineColor: blue, lineWidth: 0.35, halign: 'center', valign: 'middle', textColor: gray, overflow: 'linebreak' },
       headStyles: { fillColor: green, textColor: '#ffffff', fontStyle: 'bold' },
       alternateRowStyles: { fillColor: '#ecfdf5' },
       columnStyles,

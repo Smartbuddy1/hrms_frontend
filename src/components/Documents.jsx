@@ -18,12 +18,18 @@ export function FileUpload({ label, accept, path, replace, onSaved }) {
   const [file, setFile] = useState(null);
   const hintId = useId();
   const formats = formatHints[accept];
+  const [touched, setTouched] = useState(false);
+  let fileError = '';
+  if (!file) fileError = 'Choose a file.';
+  else if (!file.size || file.size > 8 * 1024 * 1024) fileError = 'Choose a non-empty file up to 8 MiB.';
+  else if (formats && !accept.split(',').some(ext => file.name.toLowerCase().endsWith(ext))) fileError = 'Choose a ' + formats + ' file.';
 
   async function submit(event) {
     event.preventDefault();
-    if (!file) return;
+    if (fileError) return;
     const saved = await action.run(() => upload(path, file, replace ? 'PUT' : 'POST'));
     if (saved) {
+      setTouched(false);
       form.current?.reset();
       setFile(null);
       onSaved(replace ? 'File replaced.' : 'File uploaded.');
@@ -35,11 +41,13 @@ export function FileUpload({ label, accept, path, replace, onSaved }) {
       <div>
         <label>
           {label}<input type="file" accept={accept} aria-describedby={formats ? hintId : undefined}
+            onBlur={() => setTouched(true)} aria-invalid={touched && !!fileError}
             onChange={event => setFile(event.target.files[0])} required />
         </label>
+        {touched && fileError && <span className="hrms-field-error" role="alert">{fileError}</span>}
         {formats && <small className="hrms-file-hint" id={hintId}>{formats} · up to 8 MiB</small>}
       </div>
-      <button className="btn btn-secondary" disabled={!file || action.busy}>
+      <button className="btn btn-secondary" disabled={!!fileError || action.busy}>
         {action.busy ? 'Uploading…' : replace ? 'Replace file' : 'Upload file'}
       </button>
       <Notice state={action} />

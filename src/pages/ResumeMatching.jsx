@@ -12,6 +12,17 @@ const stages = [ ['queued','Resume uploaded'], ['extracting','Extracting resume 
 const complete = stage => ['completed','failed'].includes(stage);
 const percent = value => value == null ? '—' : Number(value).toFixed(1) + '%';
 
+function createRequestId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index++) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+}
+
 function Evidence({ items, empty = 'Unknown — not identified in the resume.' }) {
   return items?.length ? <ul>{items.map((value,index)=><li key={index}>{value}</li>)}</ul> : <p className="hrms-muted">{empty}</p>;
 }
@@ -25,7 +36,7 @@ export default function ResumeMatching() {
   const [position,setPosition] = useState('');
   const [file,setFile] = useState(null);
   const [fileError,setFileError] = useState('');
-  const [requestId,setRequestId] = useState(()=>crypto.randomUUID());
+  const [requestId,setRequestId] = useState(createRequestId);
   const [dragging,setDragging] = useState(false);
   const [result,setResult] = useState(null);
   const [resultError,setResultError] = useState('');
@@ -72,7 +83,7 @@ export default function ResumeMatching() {
   },[resultId,revision]);
 
   function chooseFile(selected) {
-    setRequestId(crypto.randomUUID()); submit.clear();
+    setRequestId(createRequestId()); submit.clear();
     const error=!selected?'':! /\.(pdf|docx)$/i.test(selected.name)?'Choose a PDF or DOCX file.':
       selected.size===0?'The resume is empty.':selected.size>8*1024*1024?'Resume must be no larger than 8 MiB.':'';
     setFileError(error);setFile(error?null:selected);
@@ -105,12 +116,12 @@ export default function ResumeMatching() {
     <Notice state={{success:criteriaMessage}}/>
     {configure&&<CriteriaDialog onClose={()=>{setConfigure(false);setEditingPosition('');}}>
     {positions.data&&<ResumeCriteria key={editingPosition} positions={positions.data} initialPosition={editingPosition||positions.data?.find(p=>p.id===position)?.designation} onClose={()=>{setConfigure(false);setEditingPosition('');}} onSaved={saved=>{
-      positions.reload();setPosition(saved.id);setRequestId(crypto.randomUUID());setConfigure(false);setCriteriaMessage('Criteria saved for '+saved.designation+'.');
+      positions.reload();setPosition(saved.id);setRequestId(createRequestId());setConfigure(false);setCriteriaMessage('Criteria saved for '+saved.designation+'.');
     }}/>}
     {configure&&<div className="rm-positions"><Panel title="Positions">
       <form onSubmit={addPosition}><div className="rm-position-entry"><Field label="New position" required maxLength={160} placeholder="e.g. Java Developer" value={newPosition} onChange={e=>setNewPosition(e.target.value)}/><button type="submit" className="btn btn-primary" disabled={positionAction.busy}><Plus size={18}/>Add Position</button></div></form>
       <Notice state={positionAction}/><Notice state={positions}/>
-      {positions.data&&<Table columns={['Position','Criteria','Actions']} entries={positions.data.map(item=>[item.id,item.designation,<span className={'rm-position-status '+(item.configured?'ready':'pending')}>{item.configured?'Configured':'Not configured'}</span>,<div className="rm-position-actions"><button type="button" className="hrms-text-button" aria-label={'Edit position: '+item.designation} onClick={()=>{setEditingPosition(item.designation);setConfigure(true);}}><Pencil size={19}/></button><button type="button" className="hrms-text-button" aria-label={'Delete position: '+item.designation} disabled={positionAction.busy} onClick={()=>deletePosition(item)}><Trash2 size={19}/></button></div>])} empty="No positions yet. Add a position above."/>}
+      {positions.data&&<Table paginate columns={['Position','Criteria','Actions']} entries={positions.data.map(item=>[item.id,item.designation,<span className={'rm-position-status '+(item.configured?'ready':'pending')}>{item.configured?'Configured':'Not configured'}</span>,<div className="rm-position-actions"><button type="button" className="hrms-text-button" aria-label={'Edit position: '+item.designation} onClick={()=>{setEditingPosition(item.designation);setConfigure(true);}}><Pencil size={19}/></button><button type="button" className="hrms-text-button" aria-label={'Delete position: '+item.designation} disabled={positionAction.busy} onClick={()=>deletePosition(item)}><Trash2 size={19}/></button></div>])} empty="No positions yet. Add a position above."/>}
     </Panel></div>}
     </CriteriaDialog>}
     <Panel title="Candidate information">
@@ -119,16 +130,16 @@ export default function ResumeMatching() {
       <form onSubmit={analyze}>
         <fieldset className="hrms-fieldset" disabled={submit.busy}>
           <div className="form-grid hrms-grid">
-            <Field label="Candidate name" placeholder="Enter candidate's full name" required maxLength={160} value={name} onChange={e=>{setName(e.target.value);setRequestId(crypto.randomUUID());}}/>
-            <label className="hrms-field form-group"><span className="form-label">Existing position</span>
-              <select className="form-input" required value={position} disabled={!positions.data} onChange={e=>{setPosition(e.target.value);setRequestId(crypto.randomUUID());}}>
-                <option value="">Select existing position</option>
-                {(positions.data||[]).map((p,i)=><option key={p.id||i} value={p.id||'unconfigured-'+i} disabled={!p.configured}>{p.designation}{p.configured?'':' — Criteria not configured'}</option>)}
-              </select>
-            </label>
+            <Field label="Candidate name" placeholder="Enter candidate's full name" required maxLength={160} value={name} onChange={e=>{setName(e.target.value);setRequestId(createRequestId());}}/>
+            <Field label="Existing position" required value={position} disabled={!positions.data}
+              options={[['', 'Select existing position'], ...(positions.data || []).map((p, i) =>
+                [p.id || 'unconfigured-' + i, p.designation + (p.configured ? '' : ' - Criteria not configured'), !p.configured])]}
+              onChange={event => { setPosition(event.target.value); setRequestId(createRequestId()); }} />
           </div>
           {criteria && <details className="rm-criteria"><summary>View configured position criteria</summary><p>{criteria.job_description}</p><p>Required skills: {criteria.required_skills.join(', ')||'Not Configured'}</p><p>Experience: {criteria.experience_years==null?'Not Configured':criteria.experience_years+' years'}</p><p>Education (any one): {criteria.education_requirements.join(', ')||'Not Configured'}</p></details>}
-          <div className={'rm-dropzone'+(dragging?' dragging':'')} onDragOver={e=>{e.preventDefault();if(!submit.busy)setDragging(true);}}
+          <div className={'rm-dropzone'+(dragging?' dragging':'')} onBlur={event => {
+            if (!file && !event.currentTarget.contains(event.relatedTarget)) setFileError(current => current || 'Choose a resume.');
+          }} onDragOver={e=>{e.preventDefault();if(!submit.busy)setDragging(true);}}
             onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);if(submit.busy)return;if(e.dataTransfer.files.length!==1){setFileError('Upload one resume at a time.');return;}chooseFile(e.dataTransfer.files[0]);}}>
             <Upload size={28} aria-hidden="true"/><p>Drag and drop one resume here <span className="hrms-required-star" aria-label="Required">*</span></p>
             <button type="button" className="btn btn-secondary" onClick={()=>input.current?.click()}>Browse Files</button>
@@ -156,7 +167,7 @@ export default function ResumeMatching() {
       </>}
     </Panel>}
     <Panel title="Recent analyses"><p className="hrms-muted">Latest 100 analyses. Scores support HR review; no automatic rejection.</p><Notice state={history}/>
-      {history.data&&<Table columns={['Candidate','Position','Match','Processing','HR decision','Created','Action']} entries={history.data.map(row=>[row.id,row.candidate_name,row.criteria_snapshot.designation,percent(row.analysis?.final_score),row.stage,row.review_status,formatDate(row.created_at),<button type="button" className="hrms-text-button" onClick={()=>{setParams({result:row.id});setRevision(v=>v+1);}}>View analysis</button>])} empty="No analyses yet."/>}
+      {history.data&&<Table paginate columns={['Candidate','Position','Match','Processing','HR decision','Created','Action']} entries={history.data.map(row=>[row.id,row.candidate_name,row.criteria_snapshot.designation,percent(row.analysis?.final_score),row.stage,row.review_status,formatDate(row.created_at),<button type="button" className="hrms-text-button" onClick={()=>{setParams({result:row.id});setRevision(v=>v+1);}}>View analysis</button>])} empty="No analyses yet."/>}
     </Panel>
   </div>;
 }

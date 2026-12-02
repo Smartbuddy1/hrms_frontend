@@ -37,7 +37,7 @@ export default function Resignations() {
             <Field label="Employee" required options={employeeOptions(availableEmployees, 'Select employee')} disabled={!directory.data || !records.data || Boolean(draft.id)} {...field('employee')}
               onChange={event => setDraft({ ...draft, employee: event.target.value, handover_to_id: draft.handover_to_id === event.target.value ? '' : draft.handover_to_id })} />
             <Field label="Resignation received" type="date" required {...field('received')} />
-            <Field label="Proposed last working day" type="date" required min={draft.received} error={dateError} {...field('proposed')} />
+            <Field label="Proposed last working day" type="date" required min={draft.received} {...field('proposed')} />
             <Field label="Confirmed last working day" type="date" required min={draft.received} {...field('confirmed')} />
             <Field label="Handover status" required options={states} {...field('handover')} />
             <Field label="Handover to" required options={employeeOptions(recipients, 'Select handover recipient')} disabled={!directory.data} {...field('handover_to_id')} />
@@ -53,7 +53,7 @@ export default function Resignations() {
     </Panel>
     <Panel title="Submitted resignations">
       <Notice state={records} />
-      {records.data && <Table columns={[...columns, 'Actions']} empty="No resignations submitted yet." entries={records.data.map(row => [row.id, ...values(row),
+      {records.data && <Table paginate columns={[...columns, 'Actions']} empty="No resignations submitted yet." entries={records.data.map(row => [row.id, ...values(row),
         <button type="button" className="hrms-text-button" disabled={action.busy} onClick={() => {
           setDraft({ id: row.id, employee: String(row.employee_id), received: row.received, proposed: row.proposed, confirmed: row.confirmed, handover: row.handover, assets: row.assets, handover_to_id: row.handover_to_id ? String(row.handover_to_id) : '' });
           action.clear(); document.querySelector('.hrms-content')?.scrollTo({ top: 0, behavior: 'smooth' });

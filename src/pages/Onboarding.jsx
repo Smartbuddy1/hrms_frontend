@@ -22,7 +22,7 @@ export default function Onboarding() {
     const files = docs.data.checklist.flatMap(group => group.files.map(file => ({...file, label: group.label})));
     const pdfs = files.filter(file => file.mime_type === 'application/pdf');
     const images = files.filter(file => file.mime_type?.startsWith('image/'));
-    const unsupported = files.length - pdfs.length - images.length;
+    let unsupported = files.length - pdfs.length - images.length;
     if (!pdfs.length && !images.length) {
       setFeedback({id, message: unsupported ? 'No PDF or image documents are available to combine.' : 'No uploaded documents to export.'});
       return;

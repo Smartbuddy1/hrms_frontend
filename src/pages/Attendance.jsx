@@ -199,7 +199,7 @@ function AttendanceForm({ module, entry, employees, selected, onSaved, cancel })
 
 function RecordTable({ list, leave, editable, onEdit }) {
   const columns = [...attendanceColumns(leave), ...(editable ? ['Actions'] : [])];
-  return <Table columns={columns}
+  return <Table paginate columns={columns}
     entries={list.map(record => [
       record.id, record.full_name, ...(leave ? [leaveName(record.leave_type), formatDate(record.application_date)] : [record.site]),
       formatDate(record.from_date), formatDate(record.to_date), daysLabel(record.days), ...(leave ? [record.reason] : []),

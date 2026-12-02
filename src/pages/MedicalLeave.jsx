@@ -3,7 +3,7 @@ import { Camera, Upload, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/hrms';
 import './MedicalLeave.css';
-import { Field, Notice, Panel, Table, Badge, useAction, useResource, formatDate } from '../components/Hrms';
+import { Field, Check, Notice, Panel, Table, Badge, useAction, useResource, formatDate } from '../components/Hrms';
 
 function createRequestId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -25,7 +25,7 @@ function MedicalReport({ id }) {
     if(download){const {addDownload}=await import('../components/Documents');addDownload(blob,'medical-report.'+(blob.type==='application/pdf'?'pdf':blob.type==='image/png'?'png':'jpg'));}
     else setUrl(URL.createObjectURL(blob));
   }
-  return <><div className="hrms-inline"><button type="button" className="hrms-text-button" onClick={()=>open()}>View report</button><button type="button" className="hrms-text-button" onClick={()=>open(true)}>Download</button></div><Notice state={action}/>
+  return <><div className="hrms-inline"><button type="button" className="btn btn-secondary" onClick={()=>open()}>View report</button><button type="button" className="btn btn-secondary" onClick={()=>open(true)}>Download</button></div><Notice state={action}/>
     {url&&<div role="dialog" aria-label="Medical report preview"><button type="button" className="btn btn-secondary" onClick={()=>setUrl(null)}>Close report</button><iframe title="Medical report" src={url} style={{width:'100%',height:400}}/></div>}</>;
 }
 
@@ -85,7 +85,9 @@ export function MedicalLeaveForm({ employee, onSubmitted }) {
         <Field label="Remarks (optional)" multiline maxLength={3000} placeholder="Additional information, if any"  {...field('remarks')}/>
       </div>
       <p><span className="hrms-required-star" aria-label="Required">* </span>Medical report required — PDF, JPG or PNG, up to 8 MiB. Choose camera or upload.</p>
-      <div className="hrms-form-actions">
+      <div className="hrms-form-actions" onBlur={event => {
+        if (!file && !event.currentTarget.contains(event.relatedTarget)) setFileError(current => current || 'Choose a medical report.');
+      }}>
         <button type="button" className="btn btn-secondary" onClick={startCamera} disabled={cameraOpen}><Camera size={18}/>Camera</button>
         <button type="button" className="btn btn-secondary" onClick={()=>browse.current.click()}><Upload size={18}/>Upload medical report</button>
         <input ref={camera} aria-label="Capture medical report" type="file" accept="image/*" capture="environment" hidden onChange={e=>{choose(e.target.files[0]);e.target.value='';}}/>
@@ -106,16 +108,15 @@ export function MedicalLeaveRequests({ hr, onReviewed }) {
   const [selected,setSelected]=useState(null);
   const [identity,setIdentity]=useState(false);
   const [type,setType]=useState('CL');const [management,setManagement]=useState(false);
-  const events=useResource(selected && selected.status!=='Pending'?'/medical-leave/'+selected.id+'/events':null);
   const action=useAction();
   async function review(decision){
     if(action.busy)return;
     if(!window.confirm(decision==='Approved'?'Approve this request? Previously approved days will not be deducted again.':'Reject this medical leave request?'))return;
-    if(await action.run(()=>api('/medical-leave/'+selected.id+'/review',{method:'POST',body:{decision,leave_type:type,approved_management:management,identity_confirmed:identity}}),'Request '+decision.toLowerCase()+'.')){list.reload();events.reload();setSelected(null);onReviewed?.();}
+    if(await action.run(()=>api('/medical-leave/'+selected.id+'/review',{method:'POST',body:{decision,leave_type:type,approved_management:management,identity_confirmed:identity}}),'Request '+decision.toLowerCase()+'.')){list.reload();setSelected(null);onReviewed?.();}
   }
   return <Panel title={hr?'Medical leave requests and logs':'My medical leave requests'}>
     <Notice state={list}/><Notice state={action}/>
-    {list.data&&<Table columns={['Employee','Leave dates','Days','Status','Action']} entries={list.data.map(r=>[r.id,r.full_name,formatDate(r.from_date)+' to '+formatDate(r.to_date),r.days,<Badge tone={r.status==='Pending'?'warning':r.status==='Approved'?'good':'neutral'}>{r.status}</Badge>,<button type="button" className="hrms-text-button" onClick={()=>{setSelected(r);setManagement(false);setIdentity(false);action.clear();}}>View request</button>])} empty="No medical leave requests yet."/>}
+    {list.data&&<Table paginate columns={['Employee','Leave dates','Days','Status','Action']} entries={list.data.map(r=>[r.id,r.full_name,formatDate(r.from_date)+' to '+formatDate(r.to_date),r.days,<Badge tone={r.status==='Pending'?'warning':r.status==='Approved'?'good':'neutral'}>{r.status}</Badge>,<button type="button" className="hrms-text-button" onClick={()=>{setSelected(r);setManagement(false);setIdentity(false);action.clear();}}>View request</button>])} empty="No medical leave requests yet."/>}
     {selected&&<section className="medical-review" aria-label="Review medical leave">
       <div className="medical-review-header"><div><h3>{selected.full_name}</h3><p className="hrms-muted">{selected.department} ? {selected.designation}</p></div><Badge tone={selected.status==='Pending'?'warning':'neutral'}>{selected.status}</Badge></div>
       <div className="medical-review-summary"><div><small>Requested leave</small><strong>{formatDate(selected.from_date)} to {formatDate(selected.to_date)}</strong></div><div><small>Total days</small><strong>{selected.days} days</strong></div></div>
@@ -124,13 +125,12 @@ export function MedicalLeaveRequests({ hr, onReviewed }) {
       {hr&&selected.status==='Pending'&&<>
         <div className="medical-approval"><h4>Approval</h4>
           <Field label="Leave type" required options={[["PL","Paid Leave"],["CL","Casual Leave"]]} value={type} onChange={e=>{setType(e.target.value);}}/>
-          {!selected.identity_verified&&<label className="hrms-check"><input type="checkbox" checked={identity} onChange={e=>setIdentity(e.target.checked)}/>I confirmed this request with the employee <span className="hrms-required-star">*</span></label>}
-          <label className="hrms-check"><input type="checkbox" checked={management} onChange={e=>setManagement(e.target.checked)}/>Management has approved this leave <span className="hrms-required-star">*</span></label>
+          {!selected.identity_verified && <Check key={selected.id + '-identity'} required name="identity" label="I confirmed this request with the employee" form={{identity}} setForm={next => setIdentity(next.identity)} />}
+          <Check key={selected.id + '-management'} required name="management" label="Management has approved this leave" form={{management}} setForm={next => setManagement(next.management)} />
         </div>
         <p className="medical-approval-hint" role="status">{!selected.identity_verified&&!identity?'Confirm the request with the employee to continue.':!management?'Confirm Management approval to continue.':'Confirmations completed. Dates and available balance will be checked when you approve.'}</p>
         <div className="hrms-form-actions"><button type="button" className="btn btn-primary" disabled={action.busy||!management||(!selected.identity_verified&&!identity)} onClick={()=>review('Approved')}>Approve leave</button><button type="button" className="btn btn-secondary hrms-danger" disabled={action.busy} onClick={()=>review('Rejected')}>Reject request</button></div>
       </>}
-      {selected.status!=='Pending'&&<details className="medical-review-history"><summary>Request history</summary><Notice state={events}/>{events.data&&<Table columns={['Event','By','Date']} entries={events.data.map((v,i)=>[i,v.event,v.actor||'Public submission',formatDate(v.occurred_at)])}/>}</details>}
       <button type="button" className="btn btn-secondary" onClick={()=>setSelected(null)}>Close request</button>
     </section>}
   </Panel>;

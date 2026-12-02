@@ -2,7 +2,7 @@
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { api, upload } from '../api/hrms';
-import { addDownload, Attachment, DocumentGroup, resumeTypes } from '../components/Documents';
+import { addDownload, Attachment, resumeTypes } from '../components/Documents';
 import ReportActions from '../components/ReportActions';
 import { ActionLink, Badge, bound, DetailsList, Field, formatDate, Heading, Notice, Panel, Primary, Table, useAction, useResource } from '../components/Hrms';
 
@@ -17,7 +17,7 @@ export function CandidateDirectory() {
   }
   const records = (list.data?.records || []).filter(candidate => [candidate.full_name, candidate.designation, candidate.department]
     .some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
-  const columns = ['Candidate', 'Applied designation', 'Department', 'Interview date', 'Résumé', 'Result'];
+  const columns = ['Candidate', 'Applied designation', 'Department', 'Interview date', 'Resume', 'Result'];
   const rows = records.map(candidate => [candidate.id, candidate.full_name, candidate.designation, candidate.department,
     formatDate(candidate.interview_date), candidate.resume_id ? 'Uploaded' : 'Pending', candidate.result || 'Scheduled']);
   return (
@@ -37,7 +37,7 @@ export function CandidateDirectory() {
         </div>
         <Notice state={list} />
         <Notice state={deletion} />
-        {list.data && <Table columns={[...columns, 'Actions']}
+        {list.data && <Table paginate columns={[...columns, 'Actions']}
           entries={records.map(candidate => [candidate.id,
             <Link to={'/recruitment/' + candidate.id}>{candidate.full_name}</Link>, candidate.designation, candidate.department, formatDate(candidate.interview_date),
             candidate.resume_id ? <Attachment compact file={{ id: candidate.resume_id, file_name: candidate.resume_name, mime_type: candidate.resume_type,
@@ -89,13 +89,10 @@ export function CandidateProfile() {
       </Panel>}
       {profile.data && <>
         {!editing&&<>
-        <Panel title="Candidate résumé">
+        <Panel title="Candidate Resume">
           {profile.data.resume ?
             <Attachment file={profile.data.resume} accept={resumeTypes} /> :
-            <p className="hrms-muted">No résumé uploaded.</p>}
-        </Panel>
-        <Panel title="Candidate attachments">
-          <DocumentGroup documents={profile.data.documents || []} candidateId={id} />
+            <p className="hrms-muted">No resume uploaded.</p>}
         </Panel>
         </>}
         <FeedbackForm key={id + '-' + editing} data={profile.data} id={id} readOnly={!editing} />
@@ -149,8 +146,8 @@ function CandidateForm({ id, initial, onSaved, cancel }) {
           <div className="form-grid hrms-grid">
             <Field label="Candidate name" placeholder="Enter candidate's full name" required maxLength={160} {...field('full_name')} />
             <Field label="Mobile number" type="tel" inputMode="numeric" pattern="[0-9]{10}" placeholder="Enter 10-digit mobile number" maxLength={10} required
-              error={validate && mobileError} {...field('mobile')} />
-            <Field label="Email" type="email" pattern={'[^\\s@]+@[^\\s@]+\\.[^\\s@]+'} error={validate && emailError} placeholder="candidate@example.com" required maxLength={254} {...field('email')} />
+              attempted={validate} validationError={mobileError} {...field('mobile')} />
+            <Field label="Email" type="email" pattern={'[^\\s@]+@[^\\s@]+\\.[^\\s@]+'} attempted={validate} validationError={emailError} placeholder="candidate@example.com" required maxLength={254} {...field('email')} />
             <Field label="Applied designation" placeholder="e.g. Design Engineer" required maxLength={120} {...field('designation')} />
             <Field label="Department" placeholder="e.g. Engineering" required maxLength={120} {...field('department')} />
             <Field label="Scheduled interview date" type="date" placeholder="Choose the scheduled interview date" required {...field('interview_date')} />

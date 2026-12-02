@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useId, useState } from 'react';
+﻿import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/hrms';
@@ -54,21 +54,33 @@ export function Panel({ title, children }) {
   return <section className="hrms-panel"><h2>{title}</h2>{children}</section>;
 }
 
-export function Field({ label, options, multiline, type, error, placeholder, ...props }) {
+export function Field({ label, options, multiline, type, error, validationError, attempted, placeholder, ...props }) {
   const id = useId();
-  const inputProps = { ...props, id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? id + '-error' : undefined };
+  const control = useRef(null);
+  const [touched, setTouched] = useState(false);
+  const [nativeError, setNativeError] = useState('');
+  useLayoutEffect(() => {
+    const input = control.current;
+    setNativeError(input.willValidate ? input.validationMessage : '');
+  }, [touched, props.value, props.min, props.max, props.required, props.pattern, props.disabled, props.readOnly, options]);
+  const message = error || ((touched || attempted) && (validationError || nativeError));
+  const inputProps = { ...props, id, ref: control,
+    onChange: event => { setNativeError(event.currentTarget.validationMessage); props.onChange?.(event); },
+    onBlur: event => { setNativeError(event.currentTarget.validationMessage); setTouched(true); props.onBlur?.(event); },
+    onInvalid: event => { setNativeError(event.currentTarget.validationMessage); setTouched(true); props.onInvalid?.(event); },
+    'aria-invalid': message ? true : undefined, 'aria-describedby': message ? id + '-error' : undefined };
   const inputPrompt = type === 'date' ? { title: placeholder } : { placeholder };
   return (
     <div className={'form-group hrms-field' + (multiline ? ' hrms-span' : '')}>
       <label className="form-label" htmlFor={id}>{label}</label>
       {options ? <select className="form-input" {...inputProps}>
         {options.map(option => {
-          const [value, text] = Array.isArray(option) ? option : [option, option];
-          return <option key={value} value={value}>{text}</option>;
+          const [value, text, disabled] = Array.isArray(option) ? option : [option, option];
+          return <option key={value} value={value} disabled={disabled}>{text}</option>;
         })}
       </select> : multiline ? <textarea className="form-input" rows={3} placeholder={placeholder} {...inputProps} /> :
         <input className="form-input" type={type || 'text'} {...inputPrompt} {...inputProps} />}
-      {error && <span className="hrms-field-error" id={id + '-error'}>{error}</span>}
+      {message && <span className="hrms-field-error" aria-live="polite" id={id + '-error'}>{message}</span>}
     </div>
   );
 }
@@ -87,29 +99,46 @@ export function bound(form, setForm, name) {
 
 export const isMobileNumber = value => /^\+?\d{10,15}$/.test((value || '').trim().replace(/[\s()-]/g, ''));
 
-export function Check({ label, form, setForm, name, required, error }) {
+export function Check({ label, form, setForm, name, required, error, validationError, attempted }) {
   const errorId = useId();
+  const [touched, setTouched] = useState(false);
+  const message = error || ((touched || attempted) && (validationError || (required && !form[name] && "Confirm this field to continue.")));
   return (
     <>
       <label className="hrms-check"><input type="checkbox" checked={Boolean(form[name])} required={required}
-        aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+        onBlur={() => setTouched(true)} onInvalid={() => setTouched(true)}
+        aria-invalid={message ? true : undefined} aria-describedby={message ? errorId : undefined}
         onChange={event => setForm({ ...form, [name]: event.target.checked })} />{label}</label>
-      {error && <span className="hrms-field-error" id={errorId}>{error}</span>}
+      {message && <span className="hrms-field-error" id={errorId}>{message}</span>}
     </>
   );
 }
 
-export function Table({ columns, entries, empty = 'No records yet.' }) {
+export function Table({ columns, entries, empty = 'No records yet.', paginate = false, pageSize = 50 }) {
+  const [page, setPage] = useState(1);
+  const pageCount = Math.max(1, Math.ceil(entries.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleEntries = paginate ? entries.slice((currentPage - 1) * pageSize, currentPage * pageSize) : entries;
   return (
-    <div className="hrms-table-scroll">
-      <table className="hrms-table" style={{ '--hrms-table-min-width': `${columns.length * 8}rem` }}>
-        <thead><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
-        <tbody>
-          {entries.map(([id, ...cells]) => <tr key={id}>{cells.map((cell, index) => <td key={index}>{cell}</td>)}</tr>)}
-          {entries.length === 0 && <tr><td colSpan={columns.length} className="hrms-muted">{empty}</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <div className="hrms-table-scroll">
+        <table className="hrms-table" style={{ '--hrms-table-min-width': `${columns.length * 8}rem` }}>
+          <thead><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
+          <tbody>
+            {visibleEntries.map(([id, ...cells]) => <tr key={id}>{cells.map((cell, index) => <td key={index}>{cell}</td>)}</tr>)}
+            {entries.length === 0 && <tr><td colSpan={columns.length} className="hrms-muted">{empty}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {paginate && entries.length > pageSize && <nav className="hrms-pagination" aria-label="Table pages">
+        <span className="hrms-muted">Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, entries.length)} of {entries.length}</span>
+        <div className="hrms-inline">
+          <button type="button" className="btn btn-secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+          <span className="hrms-pagination-page">Page {currentPage} of {pageCount}</span>
+          <button type="button" className="btn btn-secondary" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
+        </div>
+      </nav>}
+    </>
   );
 }
 
