@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --font-sans: 'Cambria', 'Georgia', serif;
   --font-heading: 'Cambria', 'Georgia', serif;
 
@@ -33,6 +34,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg-color: #0f172a;
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
@@ -1015,6 +1017,10 @@ button {
   background: linear-gradient(to right, white, var(--slate-50));
   transform: translateY(-3px);
   box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.2);
+}
+
+[data-theme='dark'] .quick-action-card:hover {
+  background: linear-gradient(to right, var(--surface-bg), var(--slate-100));
 }
 
 .quick-action-icon {
