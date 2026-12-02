@@ -15,6 +15,8 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const { user, login, loading: sessionLoading, sessionError, retrySession } = useAuth();
+  const [mobileTouched, setMobileTouched] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
   const formRef = useRef(null);
   const navigate = useNavigate();
   const mobileError = !username.trim() ? 'Enter your registered mobile number.' :
@@ -104,6 +106,7 @@ const Login = () => {
                 <Smartphone size={18} className="input-icon" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
                 <input
                   id="login-mobile"
+                  onBlur={() => setMobileTouched(true)}
                   type="tel"
                   autoComplete="username"
                   className="form-input"
@@ -114,12 +117,12 @@ const Login = () => {
                   inputMode="numeric"
                   pattern="[0-9]{10}"
                   maxLength={10}
-                  aria-invalid={Boolean(attempted && mobileError)}
-                  aria-describedby={attempted && mobileError ? 'login-mobile-error' : undefined}
+                  aria-invalid={Boolean((attempted || mobileTouched) && mobileError)}
+                  aria-describedby={(attempted || mobileTouched) && mobileError ? 'login-mobile-error' : undefined}
                   required
                 />
               </div>
-              {attempted && mobileError && <span className="hrms-field-error" role="alert" id="login-mobile-error">{mobileError}</span>}
+              {(attempted || mobileTouched) && mobileError && <span className="hrms-field-error" role="alert" id="login-mobile-error">{mobileError}</span>}
             </div>
 
             {/* Password Input */}
@@ -129,6 +132,7 @@ const Login = () => {
                 <Lock size={18} className="input-icon" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
                 <input
                   id="login-password"
+                  onBlur={() => setPasswordTouched(true)}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   className="form-input"
@@ -138,8 +142,8 @@ const Login = () => {
                   onChange={event => { setPassword(event.target.value); setError(null); }}
                   maxLength={128}
                   minLength={6}
-                  aria-invalid={Boolean(attempted && passwordError)}
-                  aria-describedby={attempted && passwordError ? 'login-password-error' : undefined}
+                  aria-invalid={Boolean((attempted || passwordTouched) && passwordError)}
+                  aria-describedby={(attempted || passwordTouched) && passwordError ? 'login-password-error' : undefined}
                   required
                 />
                 <button
@@ -151,7 +155,7 @@ const Login = () => {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              {attempted && passwordError && <span className="hrms-field-error" role="alert" id="login-password-error">{passwordError}</span>}
+              {(attempted || passwordTouched) && passwordError && <span className="hrms-field-error" role="alert" id="login-password-error">{passwordError}</span>}
             </div>
 
             {/* Forgot Password */}

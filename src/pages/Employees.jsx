@@ -32,7 +32,7 @@ export function EmployeeDirectory() {
       <Heading title="Employee Master">
         <div className="hrms-inline">
           <ReportActions title="Employee Master" disabled={!directory.data} sections={[
-            { name: 'Employees', columns, rows: rows.map(([, ...values]) => values), weights: [0.8, 1.3, 1.2, 1, 0.9] },
+            { name: 'Employees', columns, rows: rows.map(([, ...values]) => values), weights: [0.8, 1.35, 1.15, 0.85, 0.95, 0.65] },
           ]} />
           <ActionLink to="/employees/new" add>Add Employee</ActionLink>
         </div>
@@ -215,7 +215,7 @@ function EmployeeForm({ id, initial }) {
           <div className="form-grid hrms-grid">
             <Field label="Employee ID" placeholder="Enter employee ID" required maxLength={40} {...field('employee_number')} />
             <Field label="Full name" placeholder="First name Middle name Last name" required maxLength={160}
-              error={validate && nameError} {...field('full_name')} />
+              attempted={validate} validationError={nameError} {...field('full_name')} />
             <Field label="Joining date" type="date" placeholder="Choose the joining date" required {...field('joining_date')} />
             <Field label="Annual paid leave allowance" type="number" min={0} max={366} step={1} required placeholder="e.g. 10" {...field('paid_leave_allowance')} />
             <Field label="Annual casual leave allowance" type="number" min={0} max={366} step={1} required placeholder="e.g. 6" {...field('casual_leave_allowance')} />
@@ -223,14 +223,14 @@ function EmployeeForm({ id, initial }) {
             <Field label="Department" placeholder="e.g. Field Service" required maxLength={120} {...field('department')} />
             <Field label="Mobile number" type="tel" inputMode="numeric" pattern={employeeMobilePattern.source}
               placeholder="Enter 10-digit mobile number" autoComplete="off"
-              required maxLength={10} error={validate && mobileError} {...field('mobile')} />
+              required maxLength={10} attempted={validate} validationError={mobileError} {...field('mobile')} />
           </div>
           <h3 className="hrms-form-section">Contact and addresses</h3>
           <div className="form-grid hrms-grid">
             <Field label="Emergency contact number" type="tel" inputMode="numeric" pattern={employeeMobilePattern.source} placeholder="Enter 10-digit contact number" maxLength={10}
-              required={isNew} error={validate && emergencyError} {...field('emergency_contact')} />
+              required={isNew} attempted={validate} validationError={emergencyError} {...field('emergency_contact')} />
             <Field label="Email" type="email" pattern={employeeEmailPattern.source} placeholder="name@example.com" maxLength={254}
-              required={isNew} error={validate && emailError} {...field('email')} />
+              required={isNew} attempted={validate} validationError={emailError} {...field('email')} />
             <label className="hrms-check hrms-span">
               <input type="checkbox" checked={sameAddress} onChange={event => setSameAddress(event.target.checked)} />
               Permanent address same as current address
@@ -247,9 +247,9 @@ function EmployeeForm({ id, initial }) {
             <Field label="Marital status" options={[['', 'Select marital status'], 'Married', 'Unmarried']} required={isNew} {...field('marital_status')} />
             {married && <Field label="Spouse name" placeholder="Enter spouse's full name" maxLength={160} required={isNew} {...field('spouse_name')} />}
             <Field label="Aadhaar number" placeholder="Enter 12-digit Aadhaar number" inputMode="numeric" pattern={aadhaarPattern.source}
-              autoComplete="off" maxLength={12} required={isNew} error={validate && aadhaarError} {...field('aadhaar_number')} />
+              autoComplete="off" maxLength={12} required={isNew} attempted={validate} validationError={aadhaarError} {...field('aadhaar_number')} />
             <div className="hrms-span"><Check label="I confirm that the information provided above is true and correct to the best of my knowledge."
-              name="declaration" form={form} setForm={setForm} required error={validate && declarationError} /></div>
+              name="declaration" form={form} setForm={setForm} required attempted={validate} validationError={declarationError} /></div>
           </div>
           <div className="hrms-form-actions">
             <Primary busy={action.busy}>Save employee</Primary>

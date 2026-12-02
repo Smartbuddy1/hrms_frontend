@@ -4,7 +4,7 @@ import { addPdfBranding, pdfReportMargins } from './pdfBranding';
 import { unicodeTableCells } from './pdfTableText';
 
 export async function createInterviewFeedbackPdf({ candidate, feedback }, interviewDate) {
-  const doc = new jsPDF({ unit: 'pt' });
+  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
   const margin = pdfReportMargins();
   const labelWidth = 124;
   const padding = 7;

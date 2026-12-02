@@ -332,7 +332,7 @@ button {
   transform: scale(0.95);
 }
 
-/* Basic Auth Card (Used by QRPay.jsx) */
+/* Login card */
 .auth-card {
   width: 100%;
   max-width: 440px;
@@ -1755,10 +1755,4 @@ button {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
   }
 
-  /* Adjust Recharts for print */
-  .recharts-responsive-container {
-    width: 100% !important;
-    max-width: 100% !important;
-    height: 350px !important;
-  }
 }

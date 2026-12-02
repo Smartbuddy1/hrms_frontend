@@ -37,7 +37,7 @@ export default function Resignations() {
             <Field label="Employee" required options={employeeOptions(availableEmployees, 'Select employee')} disabled={!directory.data || !records.data || Boolean(draft.id)} {...field('employee')}
               onChange={event => setDraft({ ...draft, employee: event.target.value, handover_to_id: draft.handover_to_id === event.target.value ? '' : draft.handover_to_id })} />
             <Field label="Resignation received" type="date" required {...field('received')} />
-            <Field label="Proposed last working day" type="date" required min={draft.received} error={dateError} {...field('proposed')} />
+            <Field label="Proposed last working day" type="date" required min={draft.received} {...field('proposed')} />
             <Field label="Confirmed last working day" type="date" required min={draft.received} {...field('confirmed')} />
             <Field label="Handover status" required options={states} {...field('handover')} />
             <Field label="Handover to" required options={employeeOptions(recipients, 'Select handover recipient')} disabled={!directory.data} {...field('handover_to_id')} />
