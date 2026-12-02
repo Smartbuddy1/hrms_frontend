@@ -11,7 +11,7 @@ export default function Resignations() {
   const action = useAction();
   const availableEmployees = (directory.data || []).filter(person => String(person.id) === draft.employee || !(records.data || []).some(record => String(record.employee_id) === String(person.id)));
   const field = name => bound(draft, setDraft, name);
-  const recipients = (directory.data || []).filter(person => String(person.id) !== draft.employee);
+  const recipients = (directory.data || []).filter(person => !person.resigned && String(person.id) !== draft.employee);
   const dateError = (draft.proposed && draft.proposed < draft.received) || (draft.confirmed && draft.confirmed < draft.received)
     ? 'Last working days must be on or after the resignation received date.' : '';
   const columns = ['Employee', 'Employee no.', 'Resignation received', 'Proposed last day', 'Confirmed last day', 'Handover to', 'Handover', 'Asset clearance'];
@@ -22,7 +22,7 @@ export default function Resignations() {
     const saved = await action.run(() => api('/resignations', { method: 'POST', body: {
       id: draft.id, employee_id: draft.employee, received: draft.received, proposed: draft.proposed, confirmed: draft.confirmed, handover: draft.handover, assets: draft.assets, handover_to_id: draft.handover_to_id,
     } }), 'Resignation submitted successfully.');
-    if (saved) { records.reload(); setDraft(empty); }
+    if (saved) { records.reload(); directory.reload(); setDraft(empty); }
   }
   return <>
     <Heading title="Resignations"><ReportActions title="Resignations" disabled={!records.data} sections={[
