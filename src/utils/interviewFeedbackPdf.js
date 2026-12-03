@@ -6,11 +6,9 @@ import { unicodeTableCells } from './pdfTableText';
 export async function createInterviewFeedbackPdf({ candidate, feedback }, interviewDate) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
   const margin = pdfReportMargins();
-  const labelWidth = 124;
-  const padding = 7;
-  const fontSize = 11;
-  const lineHeight = 15;
-  const valueWidth = doc.internal.pageSize.getWidth() - margin.left - margin.right - labelWidth;
+  const tableWidth = doc.internal.pageSize.getWidth() - margin.left - margin.right;
+  const fontSize = 8.5;
+  const lineHeight = 12;
   const title = 'INTERVIEW FEEDBACK';
   const rows = [
     ['Candidate', candidate.full_name],
@@ -35,9 +33,12 @@ export async function createInterviewFeedbackPdf({ candidate, feedback }, interv
     margin,
     head: [['Field', 'Details']],
     body: rows,
-    styles: { cellPadding: padding, fontSize, textColor: '#1e293b' },
-    headStyles: { fillColor: '#1e293b' },
-    columnStyles: { 0: { cellWidth: labelWidth, fontStyle: 'bold' }, 1: { cellWidth: valueWidth } },
+    theme: 'grid',
+    rowPageBreak: 'avoid',
+    styles: { cellPadding: 6, fontSize, lineColor: '#2563eb', lineWidth: 0.35, textColor: '#475569', overflow: 'linebreak', valign: 'middle' },
+    headStyles: { fillColor: '#10b981', textColor: '#ffffff', fontStyle: 'bold', halign: 'center' },
+    alternateRowStyles: { fillColor: '#ecfdf5' },
+    columnStyles: { 0: { cellWidth: tableWidth * 0.32, fontStyle: 'bold', halign: 'left' }, 1: { cellWidth: tableWidth * 0.68, halign: 'left' } },
     ...unicodeTableCells(doc, fontSize, lineHeight),
   });
 
