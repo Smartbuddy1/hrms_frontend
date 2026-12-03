@@ -15,7 +15,8 @@
 .medical-review-summary small, .medical-review-summary strong { display: block; }
 .medical-review-summary small { color: var(--text-secondary); margin-bottom: 4px; }
 .medical-conflict { display: grid; gap: 10px; padding: 16px; background: #f59e0b10; border-left: 4px solid #f59e0b; border-radius: 8px; }
-.medical-conflict .btn, .medical-review > .btn { justify-self: start; }
+.medical-conflict .btn { justify-self: start; }
+.medical-review .medical-close-request { justify-self: end; }
 .medical-approval { display: grid; gap: 14px; max-width: 560px; }
 .medical-approval .hrms-check { align-items: flex-start; line-height: 1.5; }
 .medical-approval input[type='checkbox'] { margin-top: 5px; flex-shrink: 0; }

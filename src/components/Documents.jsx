@@ -12,50 +12,62 @@ const formatHints = {
   [resumeTypes]: 'PDF, DOC or DOCX',
 };
 
-export function FileUpload({ label, accept, path, replace, onSaved }) {
+export function FileUpload({ label, accept, path, replace, onSaved, autoUpload = false }) {
   const action = useAction();
   const form = useRef(null);
   const [file, setFile] = useState(null);
   const hintId = useId();
   const formats = formatHints[accept];
   const [touched, setTouched] = useState(false);
-  let fileError = '';
-  if (!file) fileError = 'Choose a file.';
-  else if (!file.size || file.size > 8 * 1024 * 1024) fileError = 'Choose a non-empty file up to 8 MiB.';
-  else if (formats && !accept.split(',').some(ext => file.name.toLowerCase().endsWith(ext))) fileError = 'Choose a ' + formats + ' file.';
+  function validate(selected) {
+    if (!selected) return 'Choose a file.';
+    if (!selected.size || selected.size > 8 * 1024 * 1024) return 'Choose a non-empty file up to 8 MiB.';
+    if (formats && !accept.split(',').some(ext => selected.name.toLowerCase().endsWith(ext))) return 'Choose a ' + formats + ' file.';
+    return '';
+  }
+  const fileError = validate(file);
 
-  async function submit(event) {
-    event.preventDefault();
-    if (fileError) return;
-    const saved = await action.run(() => upload(path, file, replace ? 'PUT' : 'POST'));
-    if (saved) {
+  async function save(selected) {
+    if (action.busy || validate(selected)) return;
+    const saved = await action.run(() => upload(path, selected, replace ? 'PUT' : 'POST'));
+    if (saved || autoUpload) {
       setTouched(false);
       form.current?.reset();
       setFile(null);
-      onSaved(replace ? 'File replaced.' : 'File uploaded.');
     }
+    if (saved) onSaved(replace ? 'File replaced.' : 'File uploaded.');
   }
 
   return (
-    <form ref={form} className="hrms-file-upload" onSubmit={submit}>
+    <form ref={form} className="hrms-file-upload" onSubmit={event => {
+      event.preventDefault();
+      if (!autoUpload) save(file);
+    }}>
       <div>
         <label>
           {label}<input type="file" accept={accept} aria-describedby={formats ? hintId : undefined}
             onBlur={() => setTouched(true)} aria-invalid={touched && !!fileError}
-            onChange={event => setFile(event.target.files[0])} required />
+            disabled={action.busy} onChange={event => {
+              const selected = event.target.files[0];
+              setFile(selected);
+              if (autoUpload && selected) {
+                setTouched(true);
+                save(selected);
+              }
+            }} required />
         </label>
         {touched && fileError && <span className="hrms-field-error" role="alert">{fileError}</span>}
         {formats && <small className="hrms-file-hint" id={hintId}>{formats} · up to 8 MiB</small>}
       </div>
-      <button className="btn btn-secondary" disabled={!!fileError || action.busy}>
+      {autoUpload ? (action.busy && <span role="status">Uploading…</span>) : <button className="btn btn-secondary" disabled={!!fileError || action.busy}>
         {action.busy ? 'Uploading…' : replace ? 'Replace file' : 'Upload file'}
-      </button>
+      </button>}
       <Notice state={action} />
     </form>
   );
 }
 
-function PreviewDialog({ preview, name, close, download, action }) {
+export function PreviewDialog({ preview, name, close, download, action }) {
   const ref = useRef(null);
   useEffect(() => {
     ref.current.showModal();
@@ -88,7 +100,7 @@ export function addDownload(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-export function Attachment({ file, accept, editable, onSaved, compact = false }) {
+export function Attachment({ file, accept, editable, onSaved, compact = false, autoUpload = false }) {
   const action = useAction();
   const [preview, setPreview] = useState(null);
   const [replace, setReplace] = useState(false);
@@ -126,7 +138,7 @@ export function Attachment({ file, accept, editable, onSaved, compact = false })
           <button type="button" className="hrms-text-button hrms-danger" onClick={() => setConfirmDelete(value => !value)}><Trash2 size={15} />Delete</button>
         </>}
       </div>
-      {replace && <FileUpload label="Replacement file" accept={accept} path={path} replace onSaved={onSaved} />}
+      {replace && <FileUpload label="Replacement file" accept={accept} path={path} replace onSaved={onSaved} autoUpload={autoUpload} />}
       {confirmDelete && <div className="hrms-inline">
         <span>Delete this file?</span>
         <button type="button" className="btn btn-secondary hrms-danger" onClick={remove} disabled={action.busy}>Delete file</button>
@@ -138,7 +150,7 @@ export function Attachment({ file, accept, editable, onSaved, compact = false })
   );
 }
 
-export function DocumentGroup({ documents, employeeId, candidateId, editable, onSaved }) {
+export function DocumentGroup({ documents, employeeId, candidateId, editable, onSaved, autoUpload = false }) {
   return (
     <div className="hrms-documents">
       {documents.map(item => {
@@ -150,10 +162,10 @@ export function DocumentGroup({ documents, employeeId, candidateId, editable, on
               {item.max > 1 && !candidateId ? ' · ' + item.files.length + ' of ' + item.max + ' files' : ''}</small>}
           </div>
           <Badge tone={item.status === 'Uploaded' ? 'good' : 'warning'}>{item.status}</Badge>
-          {item.files.map(file => <Attachment key={file.id} file={file} accept={accept} editable={editable} onSaved={onSaved} />)}
+          {item.files.map(file => <Attachment key={file.id} file={file} accept={accept} editable={editable} onSaved={onSaved} autoUpload={autoUpload} />)}
           {editable && item.files.length < item.max && <FileUpload label={'Choose ' + item.label + ' file'} accept={accept}
             path={candidateId ? '/files/candidates/' + candidateId + '/' + item.route : '/files/employees/' + employeeId + '/' + item.kind}
-            onSaved={onSaved} />}
+            autoUpload={autoUpload} onSaved={onSaved} />}
         </section>;
       })}
     </div>

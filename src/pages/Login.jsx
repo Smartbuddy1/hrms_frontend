@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Smartphone, Lock, Eye, EyeOff, Sun, Moon, Loader2, ArrowRight, LockKeyhole } from 'lucide-react';
-import { Notice } from '../components/Hrms';
+import { isMobileNumber, Notice } from '../components/Hrms';
 import logoImg from '../assets/logo.png';
 import { useNotify } from '../components/Notifications';
 
@@ -15,14 +15,11 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const { user, login, loading: sessionLoading, sessionError, retrySession } = useAuth();
-  const [mobileTouched, setMobileTouched] = useState(false);
-  const [passwordTouched, setPasswordTouched] = useState(false);
   const formRef = useRef(null);
   const navigate = useNavigate();
   const mobileError = !username.trim() ? 'Enter your registered mobile number.' :
-    /^\d{10}$/.test(username) ? '' : 'Enter exactly 10 digits.';
-  const passwordError = !password ? 'Enter your password.' :
-    password.length < 6 ? 'Password must contain at least 6 characters.' : '';
+    isMobileNumber(username) ? '' : 'Enter a valid mobile number.';
+  const passwordError = password ? '' : 'Enter your password.';
 
   // Local theme state synchronized with document and localStorage
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
@@ -106,23 +103,20 @@ const Login = () => {
                 <Smartphone size={18} className="input-icon" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
                 <input
                   id="login-mobile"
-                  onBlur={() => setMobileTouched(true)}
                   type="tel"
                   autoComplete="username"
                   className="form-input"
                   style={{ paddingLeft: '2.75rem', height: '3.25rem', fontSize: '1rem', backgroundColor: 'var(--surface-bg)' }}
-                  placeholder="Enter 10-digit mobile number"
+                  placeholder="Enter registered mobile number"
                   value={username}
                   onChange={event => { setUsername(event.target.value); setError(null); }}
-                  inputMode="numeric"
-                  pattern="[0-9]{10}"
-                  maxLength={10}
-                  aria-invalid={Boolean((attempted || mobileTouched) && mobileError)}
-                  aria-describedby={(attempted || mobileTouched) && mobileError ? 'login-mobile-error' : undefined}
+                  maxLength={24}
+                  aria-invalid={Boolean(attempted && mobileError)}
+                  aria-describedby={attempted && mobileError ? 'login-mobile-error' : undefined}
                   required
                 />
               </div>
-              {(attempted || mobileTouched) && mobileError && <span className="hrms-field-error" role="alert" id="login-mobile-error">{mobileError}</span>}
+              {attempted && mobileError && <span className="hrms-field-error" role="alert" id="login-mobile-error">{mobileError}</span>}
             </div>
 
             {/* Password Input */}
@@ -132,7 +126,6 @@ const Login = () => {
                 <Lock size={18} className="input-icon" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
                 <input
                   id="login-password"
-                  onBlur={() => setPasswordTouched(true)}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   className="form-input"
@@ -141,9 +134,8 @@ const Login = () => {
                   value={password}
                   onChange={event => { setPassword(event.target.value); setError(null); }}
                   maxLength={128}
-                  minLength={6}
-                  aria-invalid={Boolean((attempted || passwordTouched) && passwordError)}
-                  aria-describedby={(attempted || passwordTouched) && passwordError ? 'login-password-error' : undefined}
+                  aria-invalid={Boolean(attempted && passwordError)}
+                  aria-describedby={attempted && passwordError ? 'login-password-error' : undefined}
                   required
                 />
                 <button
@@ -155,7 +147,7 @@ const Login = () => {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              {(attempted || passwordTouched) && passwordError && <span className="hrms-field-error" role="alert" id="login-password-error">{passwordError}</span>}
+              {attempted && passwordError && <span className="hrms-field-error" role="alert" id="login-password-error">{passwordError}</span>}
             </div>
 
             {/* Forgot Password */}
@@ -190,7 +182,8 @@ const Login = () => {
                   <ArrowRight size={18} />
                 </>
               )}
-            </button>
+
+            </button> 
           </form>
           <Link className="btn btn-secondary btn-block" style={{marginTop:'1rem'}} to="/medical-leave-request">Leave Request Form</Link>
         </div>
