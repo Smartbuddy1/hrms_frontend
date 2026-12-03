@@ -6,7 +6,7 @@ import { isMobileNumber, Notice } from '../components/Hrms';
 import logoImg from '../assets/logo.png';
 import { useNotify } from '../components/Notifications';
 
-const Login = () => {
+const Login = () => {    
   const notify=useNotify();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
