@@ -139,9 +139,9 @@ function EmployeeForm({ id, initial }) {
   const nameError = nameWords.length === 3 && nameWords.every(word => /^[\p{L}\p{M}]+(?:['’.-][\p{L}\p{M}]+)*\.?$/u.test(word))
     ? '' : 'Enter exactly 3 name words using letters (first, middle and last name).';
   const mobileError = employeeMobilePattern.test(form.mobile ?? '') ? '' : 'Enter exactly 10 digits for the mobile number.';
-  const emergencyError = (isNew || form.emergency_contact) && !employeeMobilePattern.test(form.emergency_contact || '')
+  const emergencyError = form.emergency_contact && !employeeMobilePattern.test(form.emergency_contact)
     ? 'Enter exactly 10 digits for the emergency contact number.' : '';
-  const emailError = (isNew || form.email) && !employeeEmailPattern.test(form.email ?? '')
+  const emailError = form.email && !employeeEmailPattern.test(form.email)
     ? 'Enter a valid email address.' : '';
   const aadhaarError = (isNew || form.aadhaar_number) && !aadhaarPattern.test(form.aadhaar_number ?? '')
     ? 'Enter exactly 12 digits for the Aadhaar number.' : '';
@@ -228,9 +228,9 @@ function EmployeeForm({ id, initial }) {
           <h3 className="hrms-form-section">Contact and addresses</h3>
           <div className="form-grid hrms-grid">
             <Field label="Emergency contact number" type="tel" inputMode="numeric" pattern={employeeMobilePattern.source} placeholder="Enter 10-digit contact number" maxLength={10}
-              required={isNew} attempted={validate} validationError={emergencyError} {...field('emergency_contact')} />
+              attempted={validate} validationError={emergencyError} {...field('emergency_contact')} />
             <Field label="Email" type="email" pattern={employeeEmailPattern.source} placeholder="name@example.com" maxLength={254}
-              required={isNew} attempted={validate} validationError={emailError} {...field('email')} />
+              attempted={validate} validationError={emailError} {...field('email')} />
             <label className="hrms-check hrms-span">
               <input type="checkbox" checked={sameAddress} onChange={event => setSameAddress(event.target.checked)} />
               Permanent address same as current address
@@ -242,9 +242,9 @@ function EmployeeForm({ id, initial }) {
           </div>
           <h3 className="hrms-form-section">Family, identity and declaration</h3>
           <div className="form-grid hrms-grid">
-            <Field label="Father's name" placeholder="Enter father's full name" maxLength={160} required={isNew} {...field('father_name')} />
-            <Field label="Mother's name" placeholder="Enter mother's full name" maxLength={160} required={isNew} {...field('mother_name')} />
-            <Field label="Marital status" options={[['', 'Select marital status'], 'Married', 'Unmarried']} required={isNew} {...field('marital_status')} />
+            <Field label="Father's name" placeholder="Enter father's full name" maxLength={160} {...field('father_name')} />
+            <Field label="Mother's name" placeholder="Enter mother's full name" maxLength={160} {...field('mother_name')} />
+            <Field label="Marital status" options={[['', 'Select marital status'], 'Married', 'Unmarried']} {...field('marital_status')} />
             {married && <Field label="Spouse name" placeholder="Enter spouse's full name" maxLength={160} required={isNew} {...field('spouse_name')} />}
             <Field label="Aadhaar number" placeholder="Enter 12-digit Aadhaar number" inputMode="numeric" pattern={aadhaarPattern.source}
               autoComplete="off" maxLength={12} required={isNew} attempted={validate} validationError={aadhaarError} {...field('aadhaar_number')} />
