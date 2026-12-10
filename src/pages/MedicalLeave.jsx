@@ -175,9 +175,20 @@ export default function PublicMedicalLeave() {
     <Link className="hrms-back" to="/login">Back to login</Link>
     <header className="medical-leave-intro"><h1>Medical Leave Request</h1>
     <p>No login required. Submit a medical report for HR review. Submission does not mean leave is approved.</p></header>
-    <Panel title="Find employee"><form className="medical-employee-search" onSubmit={search}><Field label="Employee full name" required maxLength={160} placeholder="Enter full name as recorded in Employee Master" value={name} onChange={e=>{setName(e.target.value);setEmployee(null);setMatches(null);lookup.clear();}}/><button type="submit" className="btn btn-primary" disabled={lookup.busy}>{lookup.busy?'Finding employee?':'Find employee'}</button></form><Notice state={lookup}/>
-      {matches?.length===0&&<p role="status">No matching employee found. Check the full name or contact HR.</p>}
-      {matches?.length>1&&<Field label="Select your employee record" required value={employee?.id||''} options={[['','Select department and role'],...matches.map(e=>[e.id,e.full_name+' ? '+e.department+' ? '+e.designation])]} onChange={e=>{setEmployee(matches.find(p=>String(p.id)===e.target.value)||null);setRevision(v=>v+1);}}/>}
+    <Panel title="Find employee"><form className="medical-employee-search" onSubmit={search}>
+      <Field label="Search by employee name" required maxLength={160} readOnly={lookup.busy}
+        placeholder="Enter first, middle or last name" value={name}
+        onChange={e=>{setName(e.target.value);setEmployee(null);setMatches(null);lookup.clear();}}/>
+      <button type="submit" className="btn btn-primary" disabled={lookup.busy}>{lookup.busy?'Searching…':'Find employee'}</button>
+    </form><Notice state={lookup}/>
+      {matches?.length===0&&<p role="status">No matching employee found. Check the spelling or try another part of the name.</p>}
+      {matches?.length>1&&<fieldset className="medical-search-results">
+        <legend>Select your employee record</legend>
+        {matches.map(person=><label key={person.id} className="medical-search-result">
+          <input type="radio" name="employee-match" checked={employee?.id===person.id} onChange={()=>setEmployee(person)}/>
+          <span><strong>{person.full_name}</strong><small>{person.department} · {person.designation}</small></span>
+        </label>)}
+      </fieldset>}
     </Panel>
     {employee&&<MedicalLeaveForm key={employee.id+'-'+revision} employee={employee}/>}
   </main>;

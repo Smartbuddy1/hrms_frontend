@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, CalendarDays, ClipboardList, FileClock, FileSearch, Folder, LayoutDashboard, LogOut, Menu, Moon, Phone, ShieldCheck, Sun, User, Users } from 'lucide-react';
+import { Briefcase, CalendarDays, ClipboardList, FileClock, FileSearch, Folder, LayoutDashboard, LogOut, Menu, Moon, Phone, Settings as SettingsIcon, ShieldCheck, Sun, User, Users } from 'lucide-react';
 import { hrRole, useAuth } from '../context/AuthContext';
 import Footer from './Footer';
 import { Notice } from './Hrms';
@@ -16,6 +16,7 @@ const hrNavigation = [
   { name: 'Outdoor Duty', href: '/od', icon: Briefcase },
   { name: 'Resignations', href: '/resignations', icon: FileClock },
   { name: 'Resume Matching', href: '/resume-matching', icon: FileSearch },
+  { name: 'Settings', href: '/settings', icon: SettingsIcon },
 ];
 const employeeNavigation = [
   dashboard,

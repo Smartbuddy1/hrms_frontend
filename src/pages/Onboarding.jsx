@@ -16,8 +16,12 @@ export default function Onboarding() {
   const directory = useResource(hr ? '/employees' : null);
   const docs = useResource(id ? '/files/employees/' + id : null);
   const [feedback, setFeedback] = useState(null);
+  const [employeeSearch, setEmployeeSearch] = useState('');
   const person = directory.data?.find(employee => String(employee.id) === id);
   const activeEmployees = (directory.data || []).filter(employee => !employee.resigned);
+  const matchingEmployees = activeEmployees.filter(employee =>
+    [employee.full_name, employee.employee_number, employee.department, employee.designation]
+      .some(value => value?.toLowerCase().includes(employeeSearch.trim().toLowerCase())));
   const [exporting, setExporting] = useState(false);
   async function downloadBundle() {
     if (!docs.data || exporting) return;
@@ -46,8 +50,11 @@ export default function Onboarding() {
       {hr && <Panel title="Employee">
         <Notice state={directory} />
         {directory.data && (activeEmployees.length ?
-          <div className="hrms-toolbar"><Field label="Employee" options={employeeOptions(activeEmployees, 'Select employee for onboarding')} value={id || ''}
-            onChange={event => setParams(event.target.value ? { employee: event.target.value } : {})} /></div> :
+          <div className="hrms-toolbar">
+            <Field label="Search employees, workers or interns" type="search" placeholder="Enter name or ID" value={employeeSearch} onChange={event => setEmployeeSearch(event.target.value)} />
+            <Field label="Select employee, worker or intern" options={employeeOptions(matchingEmployees, 'Select a record for onboarding')} value={id || ''}
+              onChange={event => setParams(event.target.value ? { employee: event.target.value } : {})} />
+          </div> :
           <p className="hrms-muted"><Link to="/employees/new">Add an employee</Link> to start an onboarding checklist.</p>)}
       </Panel>}
       <Panel title={hr ? 'Joining checklist' : 'Company-issued letters'}>

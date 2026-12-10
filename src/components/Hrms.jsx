@@ -160,7 +160,9 @@ export function ActionLink({ to, add = false, children }) {
 }
 
 export function employeeOptions(employees, label = 'Select an employee') {
-  return [['', label], ...employees.map(person => [person.id, person.full_name + ' · ' + person.employee_number])];
+  return [['', label], ...employees.map(person => [
+    person.id, [person.full_name || 'Worker #' + person.id, person.employee_number].filter(Boolean).join(' · '),
+  ])];
 }
 
 const dateFormat = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });

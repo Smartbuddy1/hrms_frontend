@@ -11,6 +11,7 @@ import Onboarding from './pages/Onboarding';
 import Attendance from './pages/Attendance';
 import Resignations from './pages/Resignations';
 import ResumeMatching from './pages/ResumeMatching';
+import Settings from './pages/Settings';
 import PublicMedicalLeave from './pages/MedicalLeave';
 
 const localPreview = import.meta.env.DEV && import.meta.env.VITE_HRMS_LOCAL_PREVIEW === 'true' &&
@@ -45,6 +46,8 @@ export default function App() {
             <Route path="od" element={<Attendance key="od" module="od" />} />
             <Route path="resignations" element={<ProtectedRoute hr><Resignations /></ProtectedRoute>} />
             <Route path="resume-matching" element={<ProtectedRoute hr><ResumeMatching /></ProtectedRoute>} />
+            {/* Settings data and write operations are protected by requireHR on the API. */}
+            <Route path="settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

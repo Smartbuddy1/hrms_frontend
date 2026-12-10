@@ -1,6 +1,6 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Briefcase, CalendarDays, ClipboardList, Clock3, Folder, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, Briefcase, CalendarDays, ClipboardList, Clock3, Folder, GraduationCap, HardHat, UserPlus, Users } from 'lucide-react';
 import { Badge, daysLabel, formatDate, Heading, Notice, Panel, Table, useResource } from '../components/Hrms';
 import { hrRole, useAuth } from '../context/AuthContext';
 
@@ -15,9 +15,46 @@ export default function Dashboard() {
         <p className="hrms-muted">Hello {hr ? 'HR' : user.name}, here is your {hr ? 'system' : 'personal'} overview.</p>
       </header>
       <Notice state={dashboard} />
+      {hr && dashboard.data?.birthdays?.length > 0 && <BirthdayReminder
+        key={user.id + '/' + dashboard.data.today + '/' + dashboard.data.birthdays.map(person => person.id).join(',')}
+        userId={user.id} date={dashboard.data.today} people={dashboard.data.birthdays} />}
       {dashboard.data && (hr ? <HRDashboard data={dashboard.data} /> : <EmployeeDashboard data={dashboard.data} />)}
     </>
   );
+}
+
+function BirthdayReminder({ userId, date, people }) {
+  const dialog = useRef(null);
+  const storageKey = 'hrms:birthday-reminder:' + userId;
+  const notice = date + '/' + people.map(person => person.id).join(',');
+  const [dismissed, setDismissed] = useState(() => {
+    try { return localStorage.getItem(storageKey) === notice; } catch { return false; }
+  });
+  useEffect(() => {
+    if (dismissed) return;
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, [dismissed]);
+
+  function dismiss() {
+    try { localStorage.setItem(storageKey, notice); } catch { /* Dismiss for this visit when storage is unavailable. */ }
+    setDismissed(true);
+  }
+  if (dismissed) return null;
+  return <dialog ref={dialog} className="hrms-dialog hrms-birthday-dialog" aria-labelledby="birthday-title"
+    onCancel={event => { event.preventDefault(); dismiss(); }}>
+    <header className="hrms-birthday-banner">
+      <span className="hrms-birthday-cake" aria-hidden="true">🎂</span>
+      <h2 id="birthday-title">Happy Birthday!</h2>
+    </header>
+    <div className="hrms-birthday-content">
+      <time dateTime={date}>{formatDate(date)}</time>
+      <ul aria-label="Today's birthdays">{people.map(person => <li key={person.id}>{person.full_name}</li>)}</ul>
+      <p>Best wishes from everyone at Aarya Innovtech.</p>
+      <button type="button" className="btn btn-secondary" onClick={dismiss}>Close</button>
+    </div>
+  </dialog>;
 }
 
 export function LocalDashboard() {
@@ -76,7 +113,7 @@ function HRDashboard({ data, preview = false }) {
   const links = {
     Recruitment: id => '/recruitment/' + id,
     Onboarding: id => '/onboarding?employee=' + id,
-    'Employee Master': id => '/employees/' + id,
+    'Employee Master': (id, type) => '/employees/' + id + (type === 'Worker' ? '?section=worker' : type === 'Intern' ? '?section=intern' : ''),
     'Leave Management': () => '/leave',
     'Outdoor Duty': () => '/od',
   };
@@ -84,6 +121,8 @@ function HRDashboard({ data, preview = false }) {
     <>
       <Stats preview={preview} cards={[
         ['Total Employees', counts.employees, 'Employee profiles', 'blue', Users, '/employees'],
+        ['Total Workers', counts.workers, 'Worker profiles', 'emerald', HardHat, '/employees?section=worker'],
+        ['Total Interns', counts.interns, 'Intern profiles', 'violet', GraduationCap, '/employees?section=intern'],
         ['Interviews', counts.interviews, 'This week', 'orange', ClipboardList, '/recruitment'],
         ['Pending Documents', counts.pending, 'To collect', 'violet', Folder, '/onboarding'],
         ['Outdoor Duty', counts.on_site, 'On site today', 'emerald', Briefcase, '/od'],
@@ -91,6 +130,8 @@ function HRDashboard({ data, preview = false }) {
       ]} />
       {!preview && <QuickActions actions={[
         { title: 'Add Employee', description: 'Create a new employee profile', href: '/employees/new', color: 'emerald', icon: UserPlus },
+        { title: 'Add Worker', description: 'Create a worker profile', href: '/employees/new?section=worker', color: 'violet', icon: HardHat },
+        { title: 'Add Intern', description: 'Create an intern profile', href: '/employees/new?section=intern', color: 'blue', icon: GraduationCap },
         { title: 'Record Leave', description: 'Enter casual or paid leave', href: '/leave', color: 'blue', icon: CalendarDays },
         { title: 'Record Outdoor Duty', description: 'Log an employee site visit', href: '/od', color: 'orange', icon: Briefcase },
       ]} />}
@@ -98,7 +139,7 @@ function HRDashboard({ data, preview = false }) {
         <Table columns={['Date', 'Employee or candidate', 'Module', 'Activity']}
           empty={preview ? 'Recent activity is available after sign-in.' : undefined}
           entries={recent.map((record, index) => [index, formatDate(record.activity_at), record.full_name, record.module,
-            <Link to={links[record.module](record.subject_id)}>{record.activity}</Link>])} />
+            <Link to={links[record.module](record.subject_id, record.record_type)}>{record.activity}</Link>])} />
       </Panel>
     </>
   );

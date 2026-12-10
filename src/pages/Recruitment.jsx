@@ -102,6 +102,7 @@ export function CandidateProfile() {
 }
 
 function CandidateForm({ id, initial, onSaved, cancel }) {
+  const organization = useResource('/settings/organization');
   const [savedId, setSavedId] = useState(id);
   const [resume, setResume] = useState(null);
   const [fileError, setFileError] = useState('');
@@ -111,6 +112,17 @@ function CandidateForm({ id, initial, onSaved, cancel }) {
   const action = useAction();
   const navigate = useNavigate();
   const field = name => bound(form, setForm, name);
+  const departments = organization.data?.departments || [];
+  const selectedDepartment = (form.department || '').trim();
+  const departmentOptions = selectedDepartment && !departments.some(item => item.name.toLowerCase() === selectedDepartment.toLowerCase())
+    ? [...departments, { id: 'legacy-department', name: selectedDepartment }]
+    : departments;
+  const designations = (organization.data?.designations || []).filter(item =>
+    departmentOptions.some(department => String(department.id) === String(item.department_id) && department.name.toLowerCase() === selectedDepartment.toLowerCase()));
+  const selectedDesignation = (form.designation || '').trim();
+  const designationOptions = selectedDesignation && !designations.some(item => item.name.toLowerCase() === selectedDesignation.toLowerCase())
+    ? [...designations, { id: 'legacy-designation', name: selectedDesignation }]
+    : designations;
   const mobileError = /^[0-9]{10}$/.test(form.mobile || '') ? '' : 'Enter exactly 10 digits for the mobile number.';
   const emailError = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email || '') ? '' : 'Enter a valid email address, e.g. candidate@example.com.';
 
@@ -143,13 +155,16 @@ function CandidateForm({ id, initial, onSaved, cancel }) {
     <Panel title="Candidate details">
       <form onSubmit={save} onInvalid={() => setValidate(true)}>
         <fieldset className="hrms-fieldset" disabled={action.busy}>
+          <Notice state={organization} />
           <div className="form-grid hrms-grid">
             <Field label="Candidate name" placeholder="Enter candidate's full name" required maxLength={160} {...field('full_name')} />
             <Field label="Mobile number" type="tel" inputMode="numeric" pattern="[0-9]{10}" placeholder="Enter 10-digit mobile number" maxLength={10} required
               attempted={validate} validationError={mobileError} {...field('mobile')} />
             <Field label="Email" type="email" pattern={'[^\\s@]+@[^\\s@]+\\.[^\\s@]+'} attempted={validate} validationError={emailError} placeholder="candidate@example.com" required maxLength={254} {...field('email')} />
-            <Field label="Applied designation" placeholder="e.g. Design Engineer" required maxLength={120} {...field('designation')} />
-            <Field label="Department" placeholder="e.g. Engineering" required maxLength={120} {...field('department')} />
+            <Field label="Department" options={[[ '', 'Select a department' ], ...departmentOptions.map(item => [item.name, item.name])]} required
+              value={form.department ?? ''} onChange={event => setForm(previous => ({ ...previous, department: event.target.value, designation: '' }))} />
+            <Field label="Applied designation" options={[[ '', selectedDepartment ? 'Select a designation' : 'Select a department first', !selectedDepartment ], ...designationOptions.map(item => [item.name, item.name])]} required
+              disabled={!selectedDepartment} value={form.designation ?? ''} onChange={event => setForm(previous => ({ ...previous, designation: event.target.value }))} />
             <Field label="Scheduled interview date" type="date" placeholder="Choose the scheduled interview date" required {...field('interview_date')} />
             <div>
               <Field key={inputKey} label="Upload resume" type="file" accept={resumeTypes} error={fileError} onChange={event => {
