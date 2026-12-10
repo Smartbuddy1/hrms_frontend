@@ -91,7 +91,7 @@ export default function Attendance({ module }) {
   return (
     <>
       <Heading title={title}>
-        {hr && <ReportActions title={title} context={'Year: ' + filter.year} disabled={!records.data} sections={attendanceReport(records.data, leave)} />}
+        {hr && (!tabbed || tab === 'records') && <ReportActions title={leave ? 'Leave Records' : title} context={'Year: ' + filter.year} disabled={!records.data} sections={attendanceReport(records.data, leave)} />}
       </Heading>
       {tabbed&&<div className="leave-section-tabs" role="tablist" aria-label="Leave sections">
         {[[ 'records','Leave Records',ClipboardList ],[ 'management','Leave Management',CalendarDays ]].map(([value,label,Icon],index)=><button

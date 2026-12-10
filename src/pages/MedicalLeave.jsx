@@ -3,6 +3,7 @@ import { Camera, Upload, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/hrms';
 import { addDownload, PreviewDialog } from '../components/Documents';
+import ReportActions from '../components/ReportActions';
 import './MedicalLeave.css';
 import { Field, Check, Notice, Panel, Table, Badge, useAction, useResource, formatDate } from '../components/Hrms';
 
@@ -129,6 +130,10 @@ export function MedicalLeaveRequests({ hr, onReviewed }) {
   const [identity,setIdentity]=useState(false);
   const [type,setType]=useState('CL');const [management,setManagement]=useState(false);
   const action=useAction();
+  const reportRows=(list.data||[]).map(request=>[
+    request.id, request.full_name, request.department, formatDate(request.from_date)+' to '+formatDate(request.to_date), request.days,
+    request.status,
+  ]);
   async function review(decision){
     if(action.busy)return;
     if(!window.confirm(decision==='Approved'?'Approve this request? Previously approved days will not be deducted again.':'Reject this medical leave request?'))return;
@@ -136,7 +141,12 @@ export function MedicalLeaveRequests({ hr, onReviewed }) {
   }
   return <>
     <Notice state={action}/>
-    <div hidden={Boolean(selected)}><Panel title={hr?'Medical leave requests and logs':'My medical leave requests'}>
+    <div hidden={Boolean(selected)}><Panel
+      title={hr ? 'Medical leave requests and logs' : 'My medical leave requests'}
+      actions={hr ? <ReportActions title="Leave Management Requests" disabled={!list.data} sections={[
+        { name: 'Medical leave requests', columns: ['Employee', 'Department', 'Requested dates', 'Days', 'Status'], rows: reportRows.map(([, ...values]) => values), weights: [1.2, 1, 1.5, 0.55, 0.75] },
+      ]} /> : null}
+    >
     <Notice state={list}/>
     {list.data&&<Table paginate columns={['Employee','Leave dates','Days','Status','Action']} entries={list.data.map(r=>[r.id,r.full_name,formatDate(r.from_date)+' to '+formatDate(r.to_date),r.days,<Badge tone={r.status==='Pending'?'warning':r.status==='Approved'?'good':'neutral'}>{r.status}</Badge>,<button type="button" className="hrms-text-button" onClick={()=>{setSelected(r);setManagement(false);setIdentity(false);action.clear();}}>View request</button>])} empty="No medical leave requests yet."/>}
     </Panel></div>

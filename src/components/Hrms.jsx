@@ -50,8 +50,11 @@ export function Heading({ title, children }) {
   return <div className="hrms-page-heading"><h1>{title}</h1>{children}</div>;
 }
 
-export function Panel({ title, children }) {
-  return <section className="hrms-panel"><h2>{title}</h2>{children}</section>;
+export function Panel({ title, children, actions }) {
+  return <section className="hrms-panel">
+    {actions ? <div className="hrms-panel-header"><h2>{title}</h2><div className="hrms-panel-actions">{actions}</div></div> : <h2>{title}</h2>}
+    {children}
+  </section>;
 }
 
 export function Field({ label, options, multiline, type, error, validationError, attempted, placeholder, ...props }) {

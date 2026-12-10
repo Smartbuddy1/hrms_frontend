@@ -74,6 +74,9 @@
 }
 .hrms-panel { padding: clamp(1rem, 2vw, 1.35rem); min-width: 0; flex-shrink: 0; }
 .hrms-panel h2 { font-size: 1.22rem; margin-bottom: 0.85rem; }
+.hrms-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 0.85rem; }
+.hrms-panel-header h2 { margin: 0; }
+.hrms-panel-actions { display: flex; justify-content: flex-end; }
 .hrms-quick-actions h2 { font-size: clamp(1.35rem, 2vw, 1.875rem); margin-bottom: 1.35rem; }
 .hrms-panel h3 { font-size: 1.04rem; }
 .hrms-stats { margin-bottom: 0; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
@@ -271,6 +274,9 @@ a.hrms-stat:hover { border-color: var(--primary-color); }
   .hrms-header .page-title { font-size: 1rem !important; }
   .hrms-toolbar .hrms-field { flex: 1 1 100%; }
   .hrms-toolbar > .btn { width: 100%; }
+  .hrms-panel-header { align-items: flex-start; flex-wrap: wrap; }
+  .hrms-panel-actions { width: 100%; }
+  .hrms-panel-actions .hrms-report-actions { justify-content: flex-end; }
 }
 @media (min-width: 360px) and (max-width: 768px) {
   .hrms-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
