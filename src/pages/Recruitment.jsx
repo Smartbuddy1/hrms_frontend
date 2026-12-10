@@ -10,13 +10,23 @@ export function CandidateDirectory() {
   const list = useResource('/recruitment');
   const location = useLocation();
   const [search, setSearch] = useState('');
+  const [department, setDepartment] = useState('');
   const deletion = useAction();
   async function remove(candidate) {
     if (!window.confirm('Delete ' + candidate.full_name + '? Their interview feedback, resume and other attachments will also be deleted.')) return;
     if (await deletion.run(() => api('/recruitment/' + candidate.id, { method: 'DELETE' }), 'Candidate deleted.')) list.reload();
   }
-  const records = (list.data?.records || []).filter(candidate => [candidate.full_name, candidate.designation, candidate.department]
-    .some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
+  const allRecords = list.data?.records || [];
+  const departments = [...new Map(allRecords
+    .map(candidate => candidate.department?.trim())
+    .filter(Boolean)
+    .map(name => [name.toLocaleLowerCase(), name])).values()]
+    .sort((a, b) => a.localeCompare(b));
+  const searchTerm = search.trim().toLocaleLowerCase();
+  const records = allRecords.filter(candidate =>
+    (!department || candidate.department?.trim().toLocaleLowerCase() === department.toLocaleLowerCase()) &&
+    (!searchTerm || [candidate.full_name, candidate.designation, candidate.department]
+      .some(value => value.toLocaleLowerCase().includes(searchTerm))));
   const columns = ['Candidate', 'Applied designation', 'Department', 'Interview date', 'Resume', 'Result'];
   const rows = records.map(candidate => [candidate.id, candidate.full_name, candidate.designation, candidate.department,
     formatDate(candidate.interview_date), candidate.resume_id ? 'Uploaded' : 'Pending', candidate.result || 'Scheduled']);
@@ -34,6 +44,7 @@ export function CandidateDirectory() {
       <Panel title="Candidate records">
         <div className="hrms-toolbar">
           <Field label="Search candidates" type="search" placeholder="Name, role or department" value={search} onChange={event => setSearch(event.target.value)} />
+          <Field label="Filter by department" options={[[ '', 'All departments' ], ...departments.map(name => [name, name])]} value={department} onChange={event => setDepartment(event.target.value)} />
         </div>
         <Notice state={list} />
         <Notice state={deletion} />
@@ -49,7 +60,7 @@ export function CandidateDirectory() {
               <button type="button" className="hrms-icon hrms-danger" title="Delete candidate" aria-label={'Delete candidate: ' + candidate.full_name}
                 disabled={deletion.busy} onClick={() => remove(candidate)}><Trash2 size={20} /></button>
             </div>])}
-          empty={search.trim() ? 'No candidates match your search.' : 'No candidates yet.'} />}
+          empty={searchTerm || department ? 'No candidates match the selected filters.' : 'No candidates yet.'} />}
       </Panel>
     </>
   );

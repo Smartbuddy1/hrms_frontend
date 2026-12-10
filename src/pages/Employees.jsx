@@ -130,8 +130,8 @@ function EmployeeProfile({ person }) {
           [idLabel, person.employee_number], ['Full name', person.full_name],
           ['Designation', person.designation], ['Department', person.department], ['Joining date', formatDate(person.joining_date)],
           ['Birth date', formatDate(person.birth_date)],
-          ['Annual paid leave allowance', String(person.paid_leave_allowance ?? 6)],
-          ['Annual casual leave allowance', String(person.casual_leave_allowance ?? 6)],
+          ['Annual paid leave allowance', String(person.paid_leave_allowance ?? 0)],
+          ['Annual casual leave allowance', String(person.casual_leave_allowance ?? 0)],
           ['Mobile number', person.mobile], ['Emergency contact number', person.emergency_contact], ['Email', person.email],
           ['Current address', person.current_address], ['Permanent address', person.permanent_address],
         ]} />
@@ -167,7 +167,7 @@ function EmployeeForm({ id, initial, type }) {
   }, [photo]);
   const [form, setForm] = useState(() => {
     const { id: employeeId, has_login, previous_employment, pf_applicable, esic_applicable, signature_date, ...details } = initial;
-    return { ...details, paid_leave_allowance: details.paid_leave_allowance ?? 6, casual_leave_allowance: details.casual_leave_allowance ?? 6, declaration: Boolean(details.declaration) };
+    return { ...details, paid_leave_allowance: details.paid_leave_allowance ?? 0, casual_leave_allowance: details.casual_leave_allowance ?? 0, declaration: Boolean(details.declaration) };
   });
   const [validate, setValidate] = useState(false);
   const [sameAddress, setSameAddress] = useState(false);
@@ -271,8 +271,8 @@ function EmployeeForm({ id, initial, type }) {
               attempted={validate} validationError={nameError} {...field('full_name')} />
             <Field label="Birth date" type="date" required={!worker && (isNew || Boolean(initial.birth_date))} max={today()} {...field('birth_date')} />
             <Field label="Joining date" type="date" placeholder="Choose the joining date" required={!worker} {...field('joining_date')} />
-            <Field label="Annual paid leave allowance" type="number" min={0} max={366} step={1} required={!worker} placeholder="e.g. 10" {...field('paid_leave_allowance')} />
-            <Field label="Annual casual leave allowance" type="number" min={0} max={366} step={1} required={!worker} placeholder="e.g. 6" {...field('casual_leave_allowance')} />
+            <Field label="Annual paid leave allowance" type="number" min={0} max={366} step={1} required={!worker} placeholder="0" {...field('paid_leave_allowance')} />
+            <Field label="Annual casual leave allowance" type="number" min={0} max={366} step={1} required={!worker} placeholder="0" {...field('casual_leave_allowance')} />
             <Field label="Department" options={[[ '', 'Select a department' ], ...availableDepartments.map(item => [item.name, item.name])]} required={!worker}
               value={form.department ?? ''} onChange={event => setForm(previous => ({ ...previous, department: event.target.value, designation: '' }))} />
             <Field label="Designation" options={[[ '', currentDepartment ? 'Select a designation' : 'Select a department first', !currentDepartment ], ...availableDesignations.map(item => [item.name, item.name])]} required={!worker}
