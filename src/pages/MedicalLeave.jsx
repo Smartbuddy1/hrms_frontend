@@ -210,7 +210,7 @@ export default function PublicMedicalLeave() {
     <p>No login required. HR will review your request before approving leave.</p></header>
     <Panel title="Find employee"><form className="medical-employee-search" onSubmit={search}>
       <Field label="Search by employee name" required maxLength={160} readOnly={lookup.busy}
-        placeholder="Enter first, middle or last name" value={name}
+        placeholder="Name and surname in either order" value={name}
         onChange={e=>{setName(e.target.value);setEmployee(null);setMatches(null);lookup.clear();}}/>
       <button type="submit" className="btn btn-primary" disabled={lookup.busy}>{lookup.busy?'Searching…':'Find employee'}</button>
     </form><Notice state={lookup}/>
