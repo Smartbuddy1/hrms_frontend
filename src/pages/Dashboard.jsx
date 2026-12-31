@@ -130,11 +130,18 @@ function HRDashboard({ data, preview = false }) {
       ]} />
       {!preview && <QuickActions actions={[
         { title: 'Add Employee', description: 'Create a new employee profile', href: '/employees/new', color: 'emerald', icon: UserPlus },
-        { title: 'Add Worker', description: 'Create a worker profile', href: '/employees/new?section=worker', color: 'violet', icon: HardHat },
-        { title: 'Add Intern', description: 'Create an intern profile', href: '/employees/new?section=intern', color: 'blue', icon: GraduationCap },
         { title: 'Record Leave', description: 'Enter casual or paid leave', href: '/leave', color: 'blue', icon: CalendarDays },
         { title: 'Record Outdoor Duty', description: 'Log an employee site visit', href: '/od', color: 'orange', icon: Briefcase },
       ]} />}
+      {data.pendingRequests?.length > 0 && (
+        <Panel title="Pending leave requests" actions={<Link to="/leave?tab=management">Review requests</Link>}>
+          <Table paginate columns={['Employee', 'Leave dates', 'Category', 'Reason']}
+            entries={data.pendingRequests.map(request => [
+              request.id, request.full_name, formatDate(request.from_date) + ' to ' + formatDate(request.to_date),
+              request.category, <span style={{ overflowWrap: 'anywhere' }}>{request.reason}</span>,
+            ])} />
+        </Panel>
+      )}
       <Panel title="Recent HR activity">
         <Table columns={['Date', 'Employee or candidate', 'Module', 'Activity']}
           empty={preview ? 'Recent activity is available after sign-in.' : undefined}

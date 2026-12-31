@@ -50,8 +50,10 @@ function MedicalReport({ id }) {
   </>;
 }
 
+const emptyRequest={from_date:'',to_date:'',category:'Medical urgency',reason:'',remarks:''};
+
 export function MedicalLeaveForm({ employee, onSubmitted }) {
-  const [form,setForm]=useState({from_date:'',to_date:'',reason:'',remarks:''});
+  const [form,setForm]=useState(emptyRequest);
   const [file,setFile]=useState(null);
   const [fileError,setFileError]=useState('');
   const [requestId,setRequestId]=useState(createRequestId);
@@ -77,22 +79,26 @@ export function MedicalLeaveForm({ employee, onSubmitted }) {
   }
   const days=form.from_date&&form.to_date&&form.to_date>=form.from_date?(Date.parse(form.to_date)-Date.parse(form.from_date))/86400000+1:'';
   const field=key=>({value:form[key],onChange:e=>setForm({...form,[key]:e.target.value})});
+  function changeCategory(category){
+    setForm(current=>({...current,category,reason:''}));
+  }
+  const other=form.category==='Other';
   function choose(f){
     const error=!f?'':! /\.(pdf|png|jpe?g)$/i.test(f.name)?'Choose PDF, JPG or PNG.':!f.size||f.size>8*1024*1024?'Medical report must be non-empty and no larger than 8 MiB.':'';
     setFileError(error);setFile(error?null:f);
   }
   async function submit(e){
     e.preventDefault();if(action.busy||completed)return;
-    if(!file){setFileError('A medical report is required. Use camera or upload.');return;}
+    if(fileError||!form.reason.trim())return;
     const saved=await action.run(async()=>{
       const body=new FormData();
       for(const [key,value] of Object.entries({...form,request_id:requestId,employee_id:String(employee.id),employee_name:employee.full_name}))body.set(key,value);
-      body.set('report',file);
+      if(file)body.set('report',file);
       return api('/public/medical-leave/submit',{method:'POST',body});
-    },'Medical leave request submitted. Awaiting HR approval.');
-    if(saved){setCompleted(true);onSubmitted?.();}
+    },'Leave request submitted. Awaiting HR approval.');
+    if(saved){closeCamera();setCameraError('');setCompleted(true);onSubmitted?.();}
   }
-  return <Panel title="Medical Leave Request"><form onSubmit={submit}>
+  return <Panel title="Leave details"><form onSubmit={submit}>
     <fieldset className="hrms-fieldset" disabled={action.busy||completed}>
       <div className="form-grid hrms-grid">
         <Field label="Employee name" required readOnly value={employee.full_name}/>
@@ -101,14 +107,21 @@ export function MedicalLeaveForm({ employee, onSubmitted }) {
         <Field label="From date" type="date" required  {...field('from_date')}/>
         <Field label="To date" type="date" required min={form.from_date}  {...field('to_date')}/>
         <Field label="Number of leave days" readOnly required value={days}/>
-        <Field label="Leave category" readOnly required value="Medical urgency"/>
-        <Field label="Medical urgency reason" multiline required maxLength={3000} placeholder="Explain the medical urgency"  {...field('reason')}/>
+        {!other&&<Field label="Leave category" required options={['Medical urgency','Other']}
+          value={form.category} onChange={e=>changeCategory(e.target.value)}/>}
+        <div className="hrms-span">
+          {other&&<button type="button" className="hrms-text-button" onClick={()=>changeCategory('Medical urgency')}>
+            Switch to Medical urgency
+          </button>}
+          <Field key={form.category} label={other?'Leave category — Other (enter reason)':'Medical urgency reason'}
+            multiline required autoFocus={other} maxLength={3000} {...field('reason')}
+            validationError={!form.reason.trim()?'Enter a leave reason.':''}
+            placeholder={other?'Enter your reason for leave':'Explain the medical urgency'}/>
+        </div>
         <Field label="Remarks (optional)" multiline maxLength={3000} placeholder="Additional information, if any"  {...field('remarks')}/>
       </div>
-      <p><span className="hrms-required-star" aria-label="Required">* </span>Medical report required — PDF, JPG or PNG, up to 8 MiB. Choose camera or upload.</p>
-      <div className="hrms-form-actions" onBlur={event => {
-        if (!file && !event.currentTarget.contains(event.relatedTarget)) setFileError(current => current || 'Choose a medical report.');
-      }}>
+      <p>Medical report (optional) — PDF, JPG or PNG, up to 8 MiB. Choose camera or upload.</p>
+      <div className="hrms-form-actions">
         <button type="button" className="btn btn-secondary" onClick={startCamera} disabled={cameraOpen}><Camera size={18}/>Camera</button>
         <button type="button" className="btn btn-secondary" onClick={()=>browse.current.click()}><Upload size={18}/>Upload medical report</button>
         <input ref={camera} aria-label="Capture medical report" type="file" accept="image/*" capture="environment" hidden onChange={e=>{choose(e.target.files[0]);e.target.value='';}}/>
@@ -117,10 +130,12 @@ export function MedicalLeaveForm({ employee, onSubmitted }) {
       <Notice state={{error:cameraError}}/>
       {cameraOpen&&<div role="group" aria-label="Camera preview"><video ref={video} autoPlay playsInline muted style={{width:'100%',maxWidth:480}}/><div className="hrms-form-actions"><button type="button" className="btn btn-primary" onClick={capture}>Take photo</button><button type="button" className="btn btn-secondary" onClick={closeCamera}>Close camera</button></div></div>}
       {file&&<p>{file.name} <button type="button" className="hrms-text-button" onClick={()=>choose(null)}><X size={16}/>Remove</button></p>}
-      {fileError&&<p className="hrms-error" role="alert">{fileError}</p>}
+      {fileError&&<p className="hrms-error" role="alert">{fileError}{' '}
+        <button type="button" className="hrms-text-button" onClick={()=>choose(null)}>Continue without report</button>
+      </p>}
       <div className="hrms-form-actions"><button type="submit" className="btn btn-primary">{action.busy?'Submitting…':'Submit for HR approval'}</button></div>
     </fieldset><Notice state={action}/>
-    {completed&&<button type="button" className="btn btn-secondary" onClick={()=>{setForm({from_date:'',to_date:'',reason:'',remarks:''});setFile(null);setCompleted(false);setRequestId(createRequestId());action.clear();}}>New request</button>}
+    {completed&&<button type="button" className="btn btn-secondary" onClick={()=>{setForm(emptyRequest);choose(null);setCompleted(false);setRequestId(createRequestId());action.clear();}}>New request</button>}
   </form></Panel>;
 }
 
@@ -132,28 +147,36 @@ export function MedicalLeaveRequests({ hr, onReviewed }) {
   const action=useAction();
   const reportRows=(list.data||[]).map(request=>[
     request.id, request.full_name, request.department, formatDate(request.from_date)+' to '+formatDate(request.to_date), request.days,
-    request.status,
+    request.category, request.status,
   ]);
   async function review(decision){
     if(action.busy)return;
-    if(!window.confirm(decision==='Approved'?'Approve this request? Previously approved days will not be deducted again.':'Reject this medical leave request?'))return;
+    if(!window.confirm(decision==='Approved'?'Approve this request? Previously approved days will not be deducted again.':'Reject this leave request?'))return;
     if(await action.run(()=>api('/medical-leave/'+selected.id+'/review',{method:'POST',body:{decision,leave_type:type,approved_management:management,identity_confirmed:identity}}),'Request '+decision.toLowerCase()+'.')){list.reload();setSelected(null);onReviewed?.();}
   }
   return <>
     <Notice state={action}/>
     <div hidden={Boolean(selected)}><Panel
-      title={hr ? 'Medical leave requests and logs' : 'My medical leave requests'}
+      title={hr ? 'Leave requests and logs' : 'My leave requests'}
       actions={hr ? <ReportActions title="Leave Management Requests" disabled={!list.data} sections={[
-        { name: 'Medical leave requests', columns: ['Employee', 'Department', 'Requested dates', 'Days', 'Status'], rows: reportRows.map(([, ...values]) => values), weights: [1.2, 1, 1.5, 0.55, 0.75] },
+        { name: 'Leave requests', columns: ['Employee', 'Department', 'Requested dates', 'Days', 'Category', 'Status'], rows: reportRows.map(([, ...values]) => values), weights: [1.2, 1, 1.5, 0.55, 1, 0.85] },
       ]} /> : null}
     >
     <Notice state={list}/>
-    {list.data&&<Table paginate columns={['Employee','Leave dates','Days','Status','Action']} entries={list.data.map(r=>[r.id,r.full_name,formatDate(r.from_date)+' to '+formatDate(r.to_date),r.days,<Badge tone={r.status==='Pending'?'warning':r.status==='Approved'?'good':'neutral'}>{r.status}</Badge>,<button type="button" className="hrms-text-button" onClick={()=>{setSelected(r);setManagement(false);setIdentity(false);action.clear();}}>View request</button>])} empty="No medical leave requests yet."/>}
+    {list.data&&<Table paginate columns={['Employee','Leave dates','Days','Category','Status','Action']} entries={list.data.map(r=>[
+      r.id,r.full_name,formatDate(r.from_date)+' to '+formatDate(r.to_date),r.days,r.category,
+      <Badge tone={r.status==='Pending'?'warning':r.status==='Approved'?'good':'neutral'}>{r.status}</Badge>,
+      <button type="button" className="hrms-text-button" onClick={()=>{setSelected(r);setManagement(false);setIdentity(false);action.clear();}}>View request</button>
+    ])} empty="No leave requests yet."/>}
     </Panel></div>
-    {selected&&<section className="hrms-panel medical-review" aria-label="Review medical leave">
-      <div className="medical-review-header"><div><h3>{selected.full_name}</h3><p className="hrms-muted">{selected.department} ? {selected.designation}</p></div><Badge tone={selected.status==='Pending'?'warning':'neutral'}>{selected.status}</Badge></div>
-      <div className="medical-review-summary"><div><small>Requested leave</small><strong>{formatDate(selected.from_date)} to {formatDate(selected.to_date)}</strong></div><div><small>Total days</small><strong>{selected.days} days</strong></div></div>
-      <div><strong>Medical reason</strong><p>{selected.reason}</p>{selected.remarks&&<p className="hrms-muted">Remarks: {selected.remarks}</p>}</div>
+    {selected&&<section className="hrms-panel medical-review" aria-label="Review leave request">
+      <div className="medical-review-header"><div><h3>{selected.full_name}</h3><p className="hrms-muted">{[selected.department,selected.designation].filter(Boolean).join(' · ')}</p></div><Badge tone={selected.status==='Pending'?'warning':'neutral'}>{selected.status}</Badge></div>
+      <div className="medical-review-summary">
+        <div><small>Requested leave</small><strong>{formatDate(selected.from_date)} to {formatDate(selected.to_date)}</strong></div>
+        <div><small>Total days</small><strong>{selected.days} days</strong></div>
+        <div><small>Leave category</small><strong>{selected.category}</strong></div>
+      </div>
+      <div><strong>Leave reason</strong><p>{selected.reason}</p>{selected.remarks&&<p className="hrms-muted">Remarks: {selected.remarks}</p>}</div>
       {Boolean(selected.has_report)&&<MedicalReport id={selected.id}/>}
       {hr&&selected.status==='Pending'&&<>
         <div className="medical-approval"><h4>Approval</h4>
@@ -183,8 +206,8 @@ export default function PublicMedicalLeave() {
   }
   return <main className="medical-leave-public">
     <Link className="hrms-back" to="/login">Back to login</Link>
-    <header className="medical-leave-intro"><h1>Medical Leave Request</h1>
-    <p>No login required. Submit a medical report for HR review. Submission does not mean leave is approved.</p></header>
+    <header className="medical-leave-intro"><h1>Leave Request</h1>
+    <p>No login required. HR will review your request before approving leave.</p></header>
     <Panel title="Find employee"><form className="medical-employee-search" onSubmit={search}>
       <Field label="Search by employee name" required maxLength={160} readOnly={lookup.busy}
         placeholder="Enter first, middle or last name" value={name}

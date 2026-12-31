@@ -13,7 +13,7 @@
 .medical-search-result { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 10px; cursor: pointer; overflow-wrap: anywhere; }
 .medical-search-result small { display: block; color: var(--text-secondary); }
 .medical-review { display: grid; gap: 18px; margin-top: 24px; padding: 24px; border: 1px solid var(--border-color); border-radius: 16px; }
-.medical-review p, .medical-review h3, .medical-review h4 { margin: 0; line-height: 1.5; }
+.medical-review p, .medical-review h3, .medical-review h4 { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
 .medical-review-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .medical-review-summary { display: flex; flex-wrap: wrap; gap: 20px 40px; padding: 16px; background: var(--table-header-bg); border-radius: 10px; }
 .medical-review-summary small, .medical-review-summary strong { display: block; }
